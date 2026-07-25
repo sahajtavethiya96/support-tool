@@ -21,6 +21,7 @@ import {
   ticketComments,
   tickets,
 } from "@/db/schema/tickets";
+import { hasAcceptedInvite } from "@/lib/agents";
 import { requireAgent } from "@/lib/authz";
 import { getCannedResponses } from "@/lib/canned-responses";
 import { getCustomFieldValues } from "@/lib/custom-fields";
@@ -244,7 +245,7 @@ export default async function AgentTicketDetailPage({
   const agents = await db
     .select({ id: user.id, name: user.name, email: user.email })
     .from(user)
-    .where(and(eq(user.banned, false)));
+    .where(and(eq(user.banned, false), hasAcceptedInvite));
 
   const isOpen = !(statusMap[ticket.status]?.isClosedState ?? false);
 

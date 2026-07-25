@@ -12,6 +12,7 @@ import { ADMIN_ROLE, AGENT_ROLE } from "@/config/platform";
 import { user } from "@/db/schema/auth";
 import { customers } from "@/db/schema/customers";
 import { ticketActivity, tickets } from "@/db/schema/tickets";
+import { hasAcceptedInvite } from "@/lib/agents";
 import { requireAgent } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { computeSlaSnapshot } from "@/lib/sla";
@@ -111,7 +112,8 @@ export default async function TicketsPage({ searchParams }: Props) {
         .where(
           and(
             eq(user.banned, false),
-            or(eq(user.role, AGENT_ROLE), eq(user.role, ADMIN_ROLE))
+            or(eq(user.role, AGENT_ROLE), eq(user.role, ADMIN_ROLE)),
+            hasAcceptedInvite
           )
         ),
     ]);
