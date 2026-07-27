@@ -8,15 +8,7 @@ import { user } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { requireAdminFromRequest } from "@/lib/authz";
 import { db } from "@/lib/db";
-import { enqueueEmail } from "@/lib/email";
-import { userInvitedTemplate } from "@/lib/email/templates/user-invited";
-import { env } from "@/lib/env";
-import { createPasswordSetupToken } from "@/lib/password-setup-token";
-import {
-  getPlatformSettings,
-  resolveBrandName,
-  resolveLogoUrl,
-} from "@/lib/settings";
+import { getPlatformSettings } from "@/lib/settings";
 
 // GET /api/users — list all users (admin only)
 export async function GET(request: NextRequest) {
@@ -65,7 +57,7 @@ export async function GET(request: NextRequest) {
   });
 }
 
-// POST /api/users — invite a new user (admin only)
+// POST /api/users — create a new user with a password (admin only)
 export async function POST(request: NextRequest) {
   try {
     requireAdminFromRequest(request);
@@ -108,22 +100,24 @@ export async function POST(request: NextRequest) {
 
   const settings = await getPlatformSettings();
 
-  // A password can be set directly instead of emailing an invite — the
-  // primary use case is deployments with no SMTP configured, where an
-  // emailed invite would never arrive and the agent could never sign in.
-  if (password !== undefined) {
-    if (!settings.passwordLoginEnabled) {
-      return NextResponse.json(
-        { error: "Password sign-in is disabled." },
-        { status: 403 }
-      );
-    }
-    if (password.length < 8 || password.length > 128) {
-      return NextResponse.json(
-        { error: "Password must be 8–128 characters." },
-        { status: 400 }
-      );
-    }
+  // The admin always sets the new user's password here — there is no email
+  // invite flow. Nothing is sent to the new user; the admin shares the
+  // password with them directly, so this works with no SMTP configured.
+  if (!settings.passwordLoginEnabled) {
+    return NextResponse.json(
+      { error: "Password sign-in is disabled." },
+      { status: 403 }
+    );
+  }
+  if (
+    typeof password !== "string" ||
+    password.length < 8 ||
+    password.length > 128
+  ) {
+    return NextResponse.json(
+      { error: "Password must be 8–128 characters." },
+      { status: 400 }
+    );
   }
 
   // Check for duplicate email
@@ -149,68 +143,27 @@ export async function POST(request: NextRequest) {
     emailVerified: true,
     role,
     banned: false,
-    // Only the emailed-invite path marks the user as invited — a directly
-    // set password means there is no invitation to accept or resend, so the
-    // user is active immediately rather than pending.
-    invitedAt: password === undefined ? now : null,
     createdAt: now,
     updatedAt: now,
   });
 
-  if (password !== undefined) {
-    try {
-      await auth.api.setUserPassword({
-        headers: request.headers,
-        body: { userId: newId, newPassword: password },
-      });
-    } catch (e) {
-      // Roll back the user row so the failed attempt doesn't leave behind
-      // a password-less pending user the admin didn't ask for.
-      await db.delete(user).where(eq(user.id, newId));
-      if (e instanceof APIError) {
-        return NextResponse.json(
-          { error: e.message },
-          { status: e.statusCode }
-        );
-      }
-      return NextResponse.json(
-        { error: "Failed to set password." },
-        { status: 500 }
-      );
+  try {
+    await auth.api.setUserPassword({
+      headers: request.headers,
+      body: { userId: newId, newPassword: password },
+    });
+  } catch (e) {
+    // Roll back the user row so the failed attempt doesn't leave behind a
+    // password-less user who could never sign in.
+    await db.delete(user).where(eq(user.id, newId));
+    if (e instanceof APIError) {
+      return NextResponse.json({ error: e.message }, { status: e.statusCode });
     }
-    return NextResponse.json({ id: newId }, { status: 201 });
+    return NextResponse.json(
+      { error: "Failed to set password." },
+      { status: 500 }
+    );
   }
-
-  // Send invitation email (fire-and-forget). If password login is enabled,
-  // the primary CTA sets up a password (the invitee has no credential
-  // account yet) via the same verification-row mechanism Better Auth's own
-  // reset-password flow uses — see lib/password-setup-token.ts. Otherwise
-  // (magic-link/Google-only shops) the plain /login link already works
-  // since the user row itself is enough for those methods to find them.
-  const signInUrl = `${env.NEXT_PUBLIC_APP_URL}/login`;
-  (async () => {
-    const appName = resolveBrandName(settings.brandName);
-    const logoUrl = resolveLogoUrl(settings.logoKey, true);
-    const passwordSetupUrl = settings.passwordLoginEnabled
-      ? `${env.NEXT_PUBLIC_APP_URL}/reset-password?token=${await createPasswordSetupToken(newId)}`
-      : undefined;
-
-    const { html, text } = await userInvitedTemplate({
-      inviteeName: name,
-      role,
-      signInUrl,
-      appName,
-      logoUrl,
-      passwordSetupUrl,
-    });
-
-    await enqueueEmail({
-      to: email,
-      subject: `You've been invited to ${appName}`,
-      html,
-      text,
-    });
-  })().catch((err) => console.error("[user.invited email]", err));
 
   return NextResponse.json({ id: newId }, { status: 201 });
 }

@@ -45,8 +45,8 @@ export type AssignableAgent = {
 /**
  * Options for an assignee picker.
  *
- * Every agent list in the app is filtered to active, invite-accepted users, so
- * a ticket still assigned to a since-deactivated agent has a value with no
+ * Every agent list in the app is filtered to active users, so a ticket
+ * still assigned to a since-deactivated agent has a value with no
  * matching option — and SearchableSelect falls back to its "Select" placeholder,
  * making the ticket look unassigned. Appending the current assignee fixes the
  * label. It only ever appears while it is already the selected value, so a

@@ -34,31 +34,13 @@ Access requires a session with `role: admin`.
 
 ### Add User
 
-Admins create new agent/admin accounts via the "Add User" button, by one of two methods:
+Admins create new agent/admin accounts via the "Add User" button. There is exactly **one** way to do this: the admin enters name, email, role, and the new user's password directly in the dialog (min 8 characters, confirm field). No email is sent — the admin shares the password with the user themselves, same as the Reset Password flow below. This works with no SMTP configured, and the account is usable (and assignable to tickets) immediately.
 
-- **Set Password** (default when password sign-in is enabled) — admin sets the new user's password directly, right in the dialog (min 8 characters, confirm field). No email is sent; the admin shares the password with the user themselves, same as the Reset Password flow below. This is the method to use when SMTP isn't configured — without it, an emailed invite would never arrive and the user could never sign in.
-- **Email Invite** — creates the account and emails them a sign-in link (password-setup link included if password sign-in is enabled). Requires SMTP to be configured; only offered as a choice when password sign-in is enabled, otherwise it's the only option (magic link / Google-only shops still rely on the invite email to tell the user their account exists).
-
-The two methods land in different places in the UI: **Set Password** users go straight into the **User List** as regular users (nothing was emailed, so there is no invitation to accept or resend), while **Email Invite** users sit in **Pending Invitations** below until they sign in for the first time.
-
-### Pending Invitations
-
-Shown above the user list, only when at least one invite is outstanding. A user counts as pending while both are true:
-
-1. `user.invited_at` is set — i.e. the account was created through the **Email Invite** path. Accounts created with a password directly (and accounts created by the setup wizard / `pnpm create:admin`) leave it `null` and are never pending.
-2. They have never had a `session` row — every sign-in method (password, magic link, Google) creates one, so "no session ever" means the invite hasn't been accepted.
-
-The shared predicates live in `lib/agents.ts` (`isPendingInvite` / `hasAcceptedInvite`) and are reused by the users page, the resend-invite route, and the assignable-agents query. Not paginated or searched.
-
-Each row shows name + email, role badge, an "Invited" badge, and invited date, plus:
-- **Resend** — re-sends the invitation email (a fresh password-setup link is minted if password sign-in is enabled).
-- **Cancel** — hard-deletes the invited user record, same as Delete User below.
-
-Once a pending user accepts, they disappear from this list on next page load and appear in the User List instead.
+Because the password is mandatory, the dialog requires password sign-in to be enabled. When it's off, the dialog explains that and links to `/admin/appearance` instead of showing the form; `POST /api/users` rejects the request with `403` regardless of the UI.
 
 ### User List
 
-Shows every user except outstanding invitations (agents + admins), which live in their own section above. Password-created users appear here immediately, before their first sign-in. Paginated — 25 per page.
+Shows all agent/admin users. Paginated — 25 per page.
 
 Each row shows:
 - Avatar + name + email
@@ -68,7 +50,7 @@ Each row shows:
 
 ### Search
 
-Search by name or email. Matches the User List only — pending invitations aren't included.
+Search by name or email.
 
 ### Actions Per User
 

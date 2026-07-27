@@ -3,7 +3,7 @@ import {
   CaretRightIcon,
   UsersIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { and, count, desc, ilike, or } from "drizzle-orm";
+import { count, ilike, or } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LocalDateTime } from "@/components/common/local-datetime";
@@ -11,12 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ADMIN_ROLE } from "@/config/platform";
 import { user } from "@/db/schema";
-import { hasAcceptedInvite, isPendingInvite } from "@/lib/agents";
 import { requireAdmin } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { getPlatformSettings } from "@/lib/settings";
-import { InviteUserDialog } from "./_components/invite-user-dialog";
-import { PendingInvitations } from "./_components/pending-invitations";
+import { AddUserDialog } from "./_components/add-user-dialog";
 import { UserActions } from "./_components/user-actions";
 import { UserSearch } from "./_components/user-search";
 
@@ -33,31 +31,13 @@ export default async function AdminUsersPage({ searchParams }: Props) {
   const params = await searchParams;
   const settings = await getPlatformSettings();
 
-  // Users who were emailed an invitation and haven't signed in yet — see
-  // isPendingInvite. Users created with a password directly were never
-  // invited, so they belong in the main list below, not here.
-  const pendingUsers = await db
-    .select({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      createdAt: user.createdAt,
-      invitedAt: user.invitedAt,
-    })
-    .from(user)
-    .where(isPendingInvite)
-    .orderBy(desc(user.createdAt));
-
   return (
     <div className="p-4 lg:p-6 max-w-5xl mx-auto">
       {/* Header actions */}
       <div className="flex items-center justify-end gap-2 mb-6 flex-wrap">
         <UserSearch />
-        <InviteUserDialog passwordLoginEnabled={settings.passwordLoginEnabled} />
+        <AddUserDialog passwordLoginEnabled={settings.passwordLoginEnabled} />
       </div>
-
-      {pendingUsers.length > 0 && <PendingInvitations users={pendingUsers} />}
 
       {/* Re-suspends on search/pagination change (key = params) → skeleton shows. */}
       <Suspense fallback={<UsersTableSkeleton />} key={JSON.stringify(params)}>
@@ -78,14 +58,9 @@ async function UsersResults({
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const settings = await getPlatformSettings();
 
-  // Everyone except outstanding invitations, which have their own section
-  // above (see PendingInvitations).
   const where = search
-    ? and(
-        hasAcceptedInvite,
-        or(ilike(user.name, `%${search}%`), ilike(user.email, `%${search}%`))
-      )
-    : hasAcceptedInvite;
+    ? or(ilike(user.name, `%${search}%`), ilike(user.email, `%${search}%`))
+    : undefined;
 
   const [users, [{ total }]] = await Promise.all([
     db

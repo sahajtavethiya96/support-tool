@@ -67,7 +67,7 @@ Agents and admins authenticate via Better Auth with three supported methods:
 | Magic Link | Agent enters email → receives a one-time sign-in link → clicks it → session created. Requires SMTP to be configured (`lib/email`). |
 | Google OAuth | Agent clicks "Sign in with Google" → OAuth flow → session created. Requires `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` to be set. |
 
-There is **no public self-registration** for any method — a user account only ever comes into existence via the first-run setup wizard (`/setup`, see below), `pnpm create:admin` (script), an admin promoting an existing magic-link/Google sign-up (`pnpm make:admin` or the admin panel), or an admin inviting them from `/admin/users` (see "Inviting a New Agent/Admin" below). Password accounts are never created by an open sign-up form.
+There is **no public self-registration** for any method — a user account only ever comes into existence via the first-run setup wizard (`/setup`, see below), `pnpm create:admin` (script), an admin promoting an existing magic-link/Google sign-up (`pnpm make:admin` or the admin panel), or an admin adding them from `/admin/users` (see "Adding a New Agent/Admin" below). Password accounts are never created by an open sign-up form.
 
 ### First-Run Setup (`/setup`)
 
@@ -104,16 +104,14 @@ Google's toggle only controls whether the *configured* provider is offered — t
 - **Self-service reset:** `/forgot-password` → email + Better Auth's `sendResetPassword` (`lib/auth.ts`) sends a link via `resetPasswordTemplate` → `/reset-password?token=...` sets a new password. Same generic-success-message anti-enumeration pattern as magic link. Reset link expires in **1 hour**, single-use (Better Auth's `verification` table). Blocked entirely (`403`) if `passwordLoginEnabled` is off — there's nothing to reset into.
 - **Admin-initiated reset:** an admin can directly set a new password for any user from **`/admin/users`** ("Reset Password") — no old password required, no email sent. Backed by Better Auth's admin plugin (`auth.api.setUserPassword`, `PATCH /api/users/[id]` with `{ password }`). Hidden when `passwordLoginEnabled` is off (nothing to reset into). Logged via `user.password_set_by_admin` in the audit log.
 
-### Inviting a New Agent/Admin
+### Adding a New Agent/Admin
 
-An admin can invite a new agent/admin from **`/admin/users`** ("Invite User") instead of requiring `pnpm create:admin` for every account — `POST /api/users` (admin only).
+An admin can add a new agent/admin from **`/admin/users`** ("Add User") instead of requiring `pnpm create:admin` for every account — `POST /api/users` (admin only). This is the **only** way to create an agent/admin account from the app; there is no email-invite flow.
 
-1. Admin enters name, email, and role (agent/admin) and submits.
-2. A `user` row is created immediately (`emailVerified: true`, no password yet).
-3. An invitation email is sent (`userInvitedTemplate`):
-   - If **password login is enabled**, the primary button sets up a password — it links to `/reset-password?token=...` using a token minted the same way Better Auth's own reset-password flow does (`lib/password-setup-token.ts`), just with a longer **7-day** expiry (an invite doubles as an account-activation link, not a live "I forgot my password" request). Submitting that form creates their `credential` account (Better Auth's `/reset-password` endpoint creates one if none exists yet).
-   - If password login is **disabled** (magic-link/Google-only instance), the email links straight to `/login` instead — the user row alone is enough for those methods to find them, no password step needed.
-4. The invitee's session starts the same way as any other sign-in once they've set a password (or used magic link/Google) — no separate "invite acceptance" session type.
+1. Admin enters name, email, role (agent/admin), and the new user's password, then submits.
+2. A `user` row is created (`emailVerified: true`), then the password is set via Better Auth's admin plugin (`auth.api.setUserPassword`). If setting the password fails, the `user` row is rolled back so no password-less account is left behind.
+3. **No email is sent.** The admin passes the password to the new user out of band; the user signs in at `/login` like anyone else, and can change it from their profile afterwards.
+4. Password sign-in must be enabled — the route returns `403` when `passwordLoginEnabled` is off, and the dialog shows a pointer to `/admin/appearance` instead of the form.
 
 ### Magic Link Rules
 
@@ -142,7 +140,7 @@ Roles are stored in `user.role`:
 
 There is no `customer` role — customers are not users in the system. They are identified only by the email stored on each ticket.
 
-New users who sign in via magic link or Google for the first time are auto-created with no meaningful role (`user`, the DB column default) and cannot access the agent portal until an admin assigns the `agent` or `admin` role. Password accounts don't go through this path at all — they're only ever created via `pnpm create:admin` (or a future admin-panel invite), which sets the role directly at creation time, so there's no "unassigned password user" state to worry about.
+New users who sign in via magic link or Google for the first time are auto-created with no meaningful role (`user`, the DB column default) and cannot access the agent portal until an admin assigns the `agent` or `admin` role. Password accounts don't go through this path at all — they're only ever created via `pnpm create:admin`, the setup wizard, or "Add User" in the admin panel, all of which set the role directly at creation time, so there's no "unassigned password user" state to worry about.
 
 ---
 
@@ -271,7 +269,7 @@ platform_settings (db/schema/settings.ts — not a Better Auth table)
 | Password brute-forcing | Better Auth's built-in rate limiting (on by default in production); 8-character minimum |
 | Locking out all sign-in | The settings API and UI both refuse to disable the last remaining enabled method |
 | Reset link abuse | Rate limited like magic link; single-use; 1-hour expiry; same generic response whether or not the email exists |
-| Invite password-setup link guessing | Token minted the same unguessable way as customer ticket tokens (`createId()`, cuid2) — see `lib/password-setup-token.ts` |
+| Password-setup link guessing | Token minted the same unguessable way as customer ticket tokens (`createId()`, cuid2) — see `lib/password-setup-token.ts` |
 
 ---
 

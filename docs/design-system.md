@@ -687,7 +687,7 @@ Layout: `flex flex-col items-center justify-center text-center py-20 gap-3`
 | Agent ticket list (filtered) | `FunnelsIcon` | No tickets match | Try adjusting your filters. [Clear filters] |
 | Dashboard "My Tickets" | `CheckCircleIcon` | All caught up! | No tickets are assigned to you right now. |
 | Customer ticket list | `TicketIcon` | No tickets yet | You haven't submitted a ticket yet. [Submit a ticket →] |
-| User list | `UsersIcon` | No agents yet | Invite a teammate and assign them the agent role. |
+| User list | `UsersIcon` | No agents yet | Add a teammate and assign them the agent role. |
 
 ---
 
