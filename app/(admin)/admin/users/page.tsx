@@ -168,7 +168,7 @@ async function UsersResults({
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Joined
                   </th>
-                  <th className="px-4 py-3" />
+                  <th className="w-px px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
@@ -222,7 +222,7 @@ async function UsersResults({
                     <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                       <LocalDateTime date={u.createdAt} mode="date" />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="w-px px-4 py-3 text-right">
                       <UserActions
                         isCurrentUser={u.id === currentUserId}
                         passwordResetEnabled={settings.passwordLoginEnabled}

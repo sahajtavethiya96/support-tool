@@ -1,7 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import {
+  DotsThreeIcon,
+  KeyIcon,
+  ProhibitIcon,
+  TrashIcon,
+  UserGearIcon,
+} from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +19,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -212,62 +226,68 @@ export function UserActions({
 
   return (
     <>
-      <div className="flex items-center gap-1.5">
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 px-2.5 text-xs border-border text-foreground hover:bg-accent"
-          onClick={() => { setSelectedRole(userRole); setRoleError(null); setRoleOpen(true); }}
-        >
-          Change Role
-        </Button>
-
-        {passwordResetEnabled && (
+      {/* modal={false} — a modal menu locks body pointer-events, which fights
+          the Dialogs each item opens. */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
           <Button
+            aria-label={`Actions for ${userName}`}
+            className="size-7 p-0 border-border text-muted-foreground hover:bg-accent hover:text-foreground"
             size="sm"
             variant="outline"
-            className="h-7 px-2.5 text-xs border-border text-foreground hover:bg-accent"
-            onClick={() => {
-              setNewPassword("");
-              setConfirmPassword("");
-              setResetError(null);
-              setResetOpen(true);
-            }}
           >
-            Reset Password
+            <DotsThreeIcon className="size-4" weight="bold" />
           </Button>
-        )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onSelect={() => { setSelectedRole(userRole); setRoleError(null); setRoleOpen(true); }}
+          >
+            <UserGearIcon className="size-4" />
+            Change Role
+          </DropdownMenuItem>
 
-        {userBanned ? (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 px-2.5 text-xs border-border text-foreground hover:bg-accent"
-            onClick={() => { setBanError(null); setBanOpen(true); }}
-          >
-            Unban
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 px-2.5 text-xs border-red-200 text-red-600 hover:bg-red-50"
-            disabled={isCurrentUser}
-            onClick={() => { setBanReason(""); setBanError(null); setBanOpen(true); }}
-          >
-            Ban
-          </Button>
-        )}
+          {passwordResetEnabled && (
+            <DropdownMenuItem
+              onSelect={() => {
+                setNewPassword("");
+                setConfirmPassword("");
+                setResetError(null);
+                setResetOpen(true);
+              }}
+            >
+              <KeyIcon className="size-4" />
+              Reset Password
+            </DropdownMenuItem>
+          )}
 
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 px-2.5 text-xs border-red-200 text-red-600 hover:bg-red-50"
-          onClick={() => { setDeleteEmail(""); setDeleteError(null); setDeleteOpen(true); }}
-        >
-          Delete
-        </Button>
-      </div>
+          <DropdownMenuSeparator />
+
+          {userBanned ? (
+            <DropdownMenuItem onSelect={() => { setBanError(null); setBanOpen(true); }}>
+              <ProhibitIcon className="size-4" />
+              Unban
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              disabled={isCurrentUser}
+              onSelect={() => { setBanReason(""); setBanError(null); setBanOpen(true); }}
+              variant="destructive"
+            >
+              <ProhibitIcon className="size-4" />
+              Ban
+            </DropdownMenuItem>
+          )}
+
+          <DropdownMenuItem
+            onSelect={() => { setDeleteEmail(""); setDeleteError(null); setDeleteOpen(true); }}
+            variant="destructive"
+          >
+            <TrashIcon className="size-4" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {/* Change Role Dialog */}
       <Dialog open={roleOpen} onOpenChange={setRoleOpen}>
