@@ -195,7 +195,7 @@ This exists for teams that consume the same events via [outbound webhooks](webho
 5. The brand name/logo shown in every email come from the admin-configurable settings in `/admin/appearance` (`lib/settings.ts`'s `getEmailBranding()`), falling back to the `PRODUCT_NAME` constant in `config/platform.ts` when unset — not a hardcoded value.
 6. Admin-customized template subjects/bodies (see above) take priority over the hardcoded design; a template with no saved row/body uses the hardcoded design unchanged.
 7. A ticket's customer-facing link uses its originating API key's custom portal URL when one is configured, otherwise Support Tool's own `/ticket/:id` portal (see [Per-API-key portal links](#per-api-key-portal-links)).
-8. Ticket lifecycle emails can be turned off entirely in favor of webhook-driven emails from the integrator's own backend (see [Disabling Support Tool's Ticket Emails](#disabling-support-tools-ticket-emails)); auth and invite emails always send.
+8. Ticket lifecycle emails can be turned off entirely in favor of webhook-driven emails from the integrator's own backend (see [Disabling Support Tool's Ticket Emails](#disabling-support-tools-ticket-emails)); auth emails always send.
 
 ---
 

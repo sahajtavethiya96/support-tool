@@ -34,26 +34,13 @@ Access requires a session with `role: admin`.
 
 ### Add User
 
-Admins create new agent/admin accounts via the "Add User" button, by one of two methods:
+Admins create new agent/admin accounts via the "Add User" button. There is exactly **one** way to do this: the admin enters name, email, role, and the new user's password directly in the dialog (min 8 characters, confirm field). No email is sent — the admin shares the password with the user themselves, same as the Reset Password flow below. This works with no SMTP configured, and the account is usable (and assignable to tickets) immediately.
 
-- **Set Password** (default when password sign-in is enabled) — admin sets the new user's password directly, right in the dialog (min 8 characters, confirm field). No email is sent; the admin shares the password with the user themselves, same as the Reset Password flow below. This is the method to use when SMTP isn't configured — without it, an emailed invite would never arrive and the user could never sign in.
-- **Email Invite** — creates the account and emails them a sign-in link (password-setup link included if password sign-in is enabled). Requires SMTP to be configured; only offered as a choice when password sign-in is enabled, otherwise it's the only option (magic link / Google-only shops still rely on the invite email to tell the user their account exists).
-
-Either way, the new user still shows up in **Pending Invitations** below until they actually sign in for the first time — setting a password doesn't create a session.
-
-### Pending Invitations
-
-Shown above the user list, only when at least one invite is outstanding. A user counts as pending until they accept the invite by signing in for the first time (password, magic link, or Google — any method creates a session), determined by whether the user has ever had a `session` row, not by a separate status field. Not paginated or searched.
-
-Each row shows name + email, role badge, an "Invited" badge, and invited date, plus:
-- **Resend** — re-sends the invitation email (a fresh password-setup link is minted if password sign-in is enabled).
-- **Cancel** — hard-deletes the invited user record, same as Delete User below.
-
-Once a pending user accepts, they disappear from this list on next page load and appear in the User List instead.
+Because the password is mandatory, the dialog requires password sign-in to be enabled. When it's off, the dialog explains that and links to `/admin/appearance` instead of showing the form; `POST /api/users` rejects the request with `403` regardless of the UI.
 
 ### User List
 
-Shows all users who have accepted their invite (agents + admins) — pending invitations live in their own section above. Paginated — 25 per page.
+Shows all agent/admin users. Paginated — 25 per page.
 
 Each row shows:
 - Avatar + name + email
@@ -63,7 +50,7 @@ Each row shows:
 
 ### Search
 
-Search by name or email. Only matches accepted users — pending invitations aren't included.
+Search by name or email.
 
 ### Actions Per User
 

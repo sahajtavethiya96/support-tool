@@ -97,11 +97,11 @@ export async function changeEmailAction(
 }
 
 /**
- * For a user with no `credential` account yet (invited via magic link,
- * signed in with Google only, etc.) — mints the same token the invite email
- * uses and sends them to Better Auth's own reset-password flow to set an
- * initial password. No email round-trip needed: they're already
- * authenticated, proving who they are, so we can redirect them directly.
+ * For a user with no `credential` account yet (signed up via magic link or
+ * Google only) — mints a password-setup token and sends them to Better
+ * Auth's own reset-password flow to set an initial password. No email
+ * round-trip needed: they're already authenticated, proving who they are,
+ * so we can redirect them directly.
  */
 export async function requestPasswordSetupAction(): Promise<never> {
   const session = await requireSession();

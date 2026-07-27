@@ -7,17 +7,17 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 /**
  * Mints a token in the exact shape Better Auth's own `POST /reset-password`
  * endpoint expects (`verification.identifier = "reset-password:<token>"`,
- * `value = userId`) — so an invited user who has no `credential` account yet
- * can land on our own `/reset-password?token=...` page and have that same
- * endpoint create their password account, no separate invite-token system
- * needed. This is a documented, stable row shape (see
+ * `value = userId`) — so a user who has no `credential` account yet (magic
+ * link / Google sign-up) can land on our own `/reset-password?token=...`
+ * page and have that same endpoint create their password account, no
+ * separate token system needed. This is a documented, stable row shape (see
  * node_modules/better-auth/dist/api/routes/password.mjs), not an internal
  * implementation detail we're reaching past — but it does mean this must be
  * revisited if a future Better Auth upgrade changes that identifier format.
  *
  * Uses a longer 7-day expiry than a live "forgot password" request (Better
  * Auth's default is 1 hour) since this doubles as an account-activation
- * link — an invitee may not check email the same day.
+ * link rather than an immediate response to a user request.
  */
 export async function createPasswordSetupToken(
   userId: string
