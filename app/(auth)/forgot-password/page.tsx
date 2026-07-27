@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { ForgotPasswordForm } from "@/app/(auth)/_components/forgot-password-form";
-import { getCurrentSession } from "@/lib/authz";
+import { getVerifiedSession } from "@/lib/authz";
 import {
   getPlatformSettings,
   resolveBrandName,
@@ -17,7 +17,8 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ForgotPasswordPage() {
-  const session = await getCurrentSession();
+  // Cache-bypassing read, same reason as /login — see getVerifiedSession().
+  const session = await getVerifiedSession();
   if (session) {
     redirect("/post-auth");
   }

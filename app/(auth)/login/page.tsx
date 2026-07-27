@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/app/(auth)/_components/auth-form";
-import { getCurrentSession } from "@/lib/authz";
-import { getPlatformSettings, resolveBrandName, resolveLogoUrl } from "@/lib/settings";
+import { getVerifiedSession } from "@/lib/authz";
+import {
+  getPlatformSettings,
+  resolveBrandName,
+  resolveLogoUrl,
+} from "@/lib/settings";
 import { isSetupComplete } from "@/lib/setup";
 
 export const metadata = {
@@ -20,7 +24,10 @@ export default async function LoginPage() {
     redirect("/setup");
   }
 
-  const session = await getCurrentSession();
+  // Must be the cache-bypassing read: a session that only exists in Better
+  // Auth's cookie cache would bounce to /post-auth, which does a real user
+  // lookup, fails it, and bounces back here — an infinite redirect loop.
+  const session = await getVerifiedSession();
   if (session) {
     redirect("/post-auth");
   }
