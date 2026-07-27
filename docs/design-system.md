@@ -226,7 +226,7 @@ Use **Phosphor Icons** (`@phosphor-icons/react`). Always `weight="regular"` unle
 | Internal note | `LockSimpleIcon` |
 | Attachment | `PaperclipIcon` |
 | Delete | `TrashIcon` |
-| Ban user | `ProhibitIcon` |
+| Deactivate / reactivate user | `UserMinusIcon` / `UserPlusIcon` |
 | Close ticket | `CheckCircleIcon` |
 | Reopen ticket | `ArrowCounterClockwiseIcon` |
 | Assign agent | `UserPlusIcon` |
@@ -299,6 +299,16 @@ Icon sizes: `size-4` (16px) inline, `size-5` (20px) nav, `size-6` (24px) standal
 - Sidebar: `bg-bark w-60 min-h-screen flex flex-col`
 - Main area: `flex-1 bg-cream`
 - Top bar inside main: `bg-white border-b border-sand h-14`
+
+**Page title + description live in the top bar, not in the page.** Every
+agent/admin route registers an icon, title, and one-line description in
+`ROUTE_META` in `components/agent/topbar.tsx`, keyed by pathname — a route with
+no entry renders a blank top bar. So when adding a page under `(agent)` or
+`(admin)`, add its `ROUTE_META` entry and **don't** repeat the title as a
+page-level `<h1>`. Card/section headings inside the page (`<h2 class="text-base
+font-semibold">`) are separate and still expected. Standalone docs pages
+(`/admin/api-keys/docs`, `/admin/webhooks/docs`) are the one exception — they
+keep their own in-page hero heading as well.
 
 ### Ticket Detail (Agent)
 

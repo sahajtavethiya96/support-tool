@@ -7,6 +7,7 @@ interface PendingUser {
   createdAt: Date;
   email: string;
   id: string;
+  invitedAt: Date | null;
   name: string;
   role: string;
 }
@@ -52,7 +53,10 @@ export function PendingInvitations({ users }: { users: PendingUser[] }) {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                  <LocalDateTime date={u.createdAt} mode="date" />
+                  <LocalDateTime
+                    date={u.invitedAt ?? u.createdAt}
+                    mode="date"
+                  />
                 </td>
                 <td className="px-4 py-3">
                   <PendingUserActions

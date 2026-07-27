@@ -10,6 +10,10 @@ export const user = pgTable("user", {
   banned: boolean("banned").notNull().default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires", { withTimezone: true }),
+  // Set only when the user was created via an emailed invitation. Users an
+  // admin creates with a password directly were never invited, so this stays
+  // null and they are never treated as a pending invite.
+  invitedAt: timestamp("invited_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

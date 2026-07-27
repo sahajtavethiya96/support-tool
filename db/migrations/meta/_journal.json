@@ -148,6 +148,13 @@
       "when": 1784878156544,
       "tag": "0020_salty_gateway",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1785149555428,
+      "tag": "0021_early_squadron_sinister",
+      "breakpoints": true
     }
   ]
 }

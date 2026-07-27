@@ -24,7 +24,7 @@ Access requires a session with `role: admin`.
 | Delete tickets (spam) | No | **Yes** |
 | View all users | No | **Yes** |
 | Assign / change user roles | No | **Yes** |
-| Ban / unban users | No | **Yes** |
+| Deactivate / reactivate users | No | **Yes** |
 | Promote to admin | No | **Yes** (or via CLI) |
 | View cross-agent reports (`/admin/reports`) | No | **Yes** |
 
@@ -39,11 +39,16 @@ Admins create new agent/admin accounts via the "Add User" button, by one of two 
 - **Set Password** (default when password sign-in is enabled) — admin sets the new user's password directly, right in the dialog (min 8 characters, confirm field). No email is sent; the admin shares the password with the user themselves, same as the Reset Password flow below. This is the method to use when SMTP isn't configured — without it, an emailed invite would never arrive and the user could never sign in.
 - **Email Invite** — creates the account and emails them a sign-in link (password-setup link included if password sign-in is enabled). Requires SMTP to be configured; only offered as a choice when password sign-in is enabled, otherwise it's the only option (magic link / Google-only shops still rely on the invite email to tell the user their account exists).
 
-Either way, the new user still shows up in **Pending Invitations** below until they actually sign in for the first time — setting a password doesn't create a session.
+The two methods land in different places in the UI: **Set Password** users go straight into the **User List** as regular users (nothing was emailed, so there is no invitation to accept or resend), while **Email Invite** users sit in **Pending Invitations** below until they sign in for the first time.
 
 ### Pending Invitations
 
-Shown above the user list, only when at least one invite is outstanding. A user counts as pending until they accept the invite by signing in for the first time (password, magic link, or Google — any method creates a session), determined by whether the user has ever had a `session` row, not by a separate status field. Not paginated or searched.
+Shown above the user list, only when at least one invite is outstanding. A user counts as pending while both are true:
+
+1. `user.invited_at` is set — i.e. the account was created through the **Email Invite** path. Accounts created with a password directly (and accounts created by the setup wizard / `pnpm create:admin`) leave it `null` and are never pending.
+2. They have never had a `session` row — every sign-in method (password, magic link, Google) creates one, so "no session ever" means the invite hasn't been accepted.
+
+The shared predicates live in `lib/agents.ts` (`isPendingInvite` / `hasAcceptedInvite`) and are reused by the users page, the resend-invite route, and the assignable-agents query. Not paginated or searched.
 
 Each row shows name + email, role badge, an "Invited" badge, and invited date, plus:
 - **Resend** — re-sends the invitation email (a fresh password-setup link is minted if password sign-in is enabled).
@@ -53,17 +58,17 @@ Once a pending user accepts, they disappear from this list on next page load and
 
 ### User List
 
-Shows all users who have accepted their invite (agents + admins) — pending invitations live in their own section above. Paginated — 25 per page.
+Shows every user except outstanding invitations (agents + admins), which live in their own section above. Password-created users appear here immediately, before their first sign-in. Paginated — 25 per page.
 
 Each row shows:
 - Avatar + name + email
 - Role badge (Agent / Admin)
-- Status (Active / Banned)
+- Status (Active / Deactivated)
 - Joined date
 
 ### Search
 
-Search by name or email. Only matches accepted users — pending invitations aren't included.
+Search by name or email. Matches the User List only — pending invitations aren't included.
 
 ### Actions Per User
 
@@ -71,9 +76,14 @@ Search by name or email. Only matches accepted users — pending invitations are
 |--------|-------------|
 | Change Role | Set to `agent` or `admin` |
 | Reset Password | Directly set a new password for the user — no old password required, nothing emailed. Only shown when password sign-in is enabled. |
-| Ban User | Immediately revokes all sessions. User cannot sign in. Optionally enter a ban reason. |
-| Unban User | Restores sign-in access. |
-| Delete User | Hard delete — removes user record and their sessions. Their tickets remain unassigned. Their comment `authorName` is preserved as their name at time of deletion. |
+| Deactivate | The standard off-boarding action. Immediately revokes all sessions; the user cannot sign in, be assigned new tickets, or receive notifications. Existing assignments and reply history are untouched. Reversible. Optionally enter a reason. |
+| Reactivate | Restores sign-in access, assignability, and notifications. |
+| Delete Permanently | Erasure path — removes the user record and their sessions, unassigns their tickets, and replaces their name with "Deleted user" in every reply, note, attachment, and activity entry. Not reversible. |
+
+**Deactivate vs. Delete.** Deactivate is an access decision; delete is a data
+decision. Off-boarding a colleague should always use Deactivate — a resolved
+ticket needs to keep saying who resolved it. Reserve Delete for erasure
+requests, where the name has to go with the account.
 
 ### Assign Role Flow
 
@@ -89,24 +99,38 @@ Search by name or email. Only matches accepted users — pending invitations are
 3. Confirm. The user's password is updated immediately — no email is sent, so the admin must share the new password with the user themselves.
 4. The user's existing sessions are unaffected; they keep using the app until they next sign out, then sign back in with the new password.
 
-### Ban Flow
+### Deactivate Flow
 
-1. Admin clicks "Ban User".
-2. Dialog: "Ban [name]? They will be signed out immediately and cannot sign in until unbanned."
-3. Optional: enter a ban reason (shown in the user list for admin reference).
+1. Admin clicks "Deactivate".
+2. Dialog explains that the user is signed out immediately, can no longer sign in or take new tickets, but keeps their existing assignments and history — and that it's reversible.
+3. Optional: enter a reason (shown in the user list for admin reference).
 4. Confirm.
 5. Better Auth revokes all active sessions for that user.
 
-### Delete User Flow
+Deactivated users are excluded from the assignee picker, notification fan-out,
+and API auto-assignment — all of which filter on `user.banned = false`. A
+ticket still assigned to a deactivated agent keeps showing their name, suffixed
+"(deactivated)" (see `buildAssigneeOptions` in `lib/tickets.ts`).
 
-1. Admin clicks "Delete User".
-2. Confirmation dialog: "Permanently delete [name]? This cannot be undone. Their assigned tickets will become unassigned."
+> The DB column is `user.banned` — owned by Better Auth's Admin Plugin, so the
+> name stays. Every user-facing surface says "deactivated". Audit slugs
+> (`user.banned` / `user.unbanned`) are unchanged too, so historical log rows
+> keep matching the filter; only their display labels were updated.
+
+### Delete Permanently Flow
+
+1. Admin clicks "Delete Permanently".
+2. Confirmation dialog spells out the erasure, and points to Deactivate as the option for ordinary off-boarding.
 3. Admin must type the user's email to confirm.
-4. On confirm:
+4. On confirm, in a single transaction (`anonymizeUserContent` in `lib/user-deletion.ts`, then the deletes):
+   - `authorName` / `actorName` / `uploadedByName` / `createdByName` snapshots pointing at this user are set to "Deleted user". This runs **first** — those columns are `ON DELETE SET NULL`, so the rows are unreachable once the user is gone.
+   - Any tickets assigned to this user set `assignedAgentId = null`.
    - All sessions deleted.
    - `account` and `user` records deleted.
-   - Any tickets assigned to this user set `assignedAgentId = null`.
-   - Comment `authorName` is preserved (already stored at write time).
+5. `audit_logs` is deliberately **not** scrubbed — it's the tamper-evident record of admin actions, including this deletion. Purge it separately if a specific erasure request requires it.
+
+The self-service "delete my account" action (`app/actions/profile.ts`) runs the
+same anonymization, so both erasure paths behave identically.
 
 ---
 
@@ -263,8 +287,8 @@ This is provided by the scaffold — no custom implementation needed.
 ## 7. Business Rules
 
 1. There must always be at least one admin in the system. Prevent the last admin from being demoted or deleted.
-2. An admin cannot ban themselves.
-3. Deleting a user does not delete their tickets or comments — tickets become unassigned.
+2. An admin cannot deactivate themselves.
+3. Deleting a user does not delete their tickets or comments — tickets become unassigned and the author name on their comments becomes "Deleted user". Deactivating changes neither.
 4. Ticket deletion is hard delete — no soft delete, no recovery.
 5. When deleting a ticket, always delete storage files before the DB record.
 6. Role changes take effect on the user's next API request — no need to force sign-out.
@@ -276,5 +300,6 @@ This is provided by the scaffold — no custom implementation needed.
 
 - Admin-only items (Delete Ticket button, Users/Reports nav links) are conditionally rendered based on `session.user.role === 'admin'`.
 - The Users and Reports pages (`/admin/users`, `/admin/reports`) are not linked in the agent sidebar — only visible to admins.
-- Destructive actions (delete ticket, delete user, ban user) always use shadcn `Dialog` with explicit confirmation — never `window.confirm()`.
-- Use Phosphor Icons: `TrashIcon` for delete, `ProhibitIcon` for ban, `ShieldCheckIcon` for admin role.
+- Destructive actions (delete ticket, delete user, deactivate user) always use shadcn `Dialog` with explicit confirmation — never `window.confirm()`.
+- Use Phosphor Icons: `TrashIcon` for delete, `UserMinusIcon` / `UserPlusIcon` for deactivate / reactivate, `ShieldCheckIcon` for admin role.
+- Deactivate uses primary (not destructive) button styling and a muted status badge — it's routine off-boarding, not an error state. Only Delete Permanently is styled destructive.

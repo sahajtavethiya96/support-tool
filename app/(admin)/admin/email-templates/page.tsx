@@ -26,17 +26,9 @@ export default async function EmailTemplatesPage() {
     body: rows[meta.type]?.body ?? null,
   }));
 
+  // Page title + description come from the TopBar (components/agent/topbar.tsx).
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-lg font-semibold text-foreground">
-          Email Templates
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Customize the subject and body of each customer-facing email. Leave a
-          template untouched to keep Support Tool's default design.
-        </p>
-      </div>
       <EmailTemplatesSection
         initialTemplates={templates}
         initialTicketEmailNotificationsEnabled={

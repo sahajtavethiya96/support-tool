@@ -25,7 +25,11 @@ import {
 import { SlaMetricBadge, SlaWaitBadge, pickMostUrgentMetric } from "@/components/common/sla-badge";
 import type { SlaSnapshot } from "@/lib/sla";
 import type { TicketPriority, TicketStatus } from "@/lib/ticket-config";
-import { COLOR_BADGE, formatTicketDate } from "@/lib/tickets";
+import {
+  buildAssigneeOptions,
+  COLOR_BADGE,
+  formatTicketDate,
+} from "@/lib/tickets";
 import type { ColumnPref } from "@/lib/tickets-table-columns";
 
 interface Row {
@@ -252,10 +256,15 @@ export function TicketRow({
             compact
             disabled={loading}
             onValueChange={handleAssignChange}
-            options={[
-              { value: "unassigned", label: "Unassigned" },
-              ...agents.map((a) => ({ value: a.id, label: a.name ?? a.email })),
-            ]}
+            options={buildAssigneeOptions(
+              agents,
+              assignedAgentId,
+              // Only relevant while the assignee is still the one the server
+              // rendered — reassigning always lands on an agent from `agents`.
+              assignedAgentId === row.assignedAgentId
+                ? row.assignedAgentName
+                : null
+            )}
             searchPlaceholder="Search agents…"
             triggerClassName="h-7 w-full text-xs"
             value={assignedAgentId ?? "unassigned"}

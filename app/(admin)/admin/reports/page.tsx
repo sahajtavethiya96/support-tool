@@ -41,14 +41,8 @@ export default async function ReportsPage({ searchParams }: Props) {
 
   return (
     <div className="p-6 space-y-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Reports</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Who's busy, how fast the team responds, and what tickets are
-            about.
-          </p>
-        </div>
+      {/* Title + description come from the TopBar (components/agent/topbar.tsx). */}
+      <div className="flex items-center justify-end flex-wrap gap-3">
         <div className="flex items-center gap-1 rounded-md border border-border bg-card p-1">
           {RANGE_OPTIONS.map((opt) => (
             <a

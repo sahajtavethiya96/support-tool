@@ -7,8 +7,8 @@ attention. Notifications appear in the bell menu in the top bar, with an unread 
 
 | Event | Type | Recipients |
 |-------|------|------------|
-| New ticket submitted | `ticket_created` | All active (non-banned) agents and admins — a brand-new ticket has no assigned agent yet |
-| Customer replied to a ticket | `customer_replied` | Assigned agent if the ticket is assigned; otherwise all active (non-banned) agents and admins |
+| New ticket submitted | `ticket_created` | All active (non-deactivated) agents and admins — a brand-new ticket has no assigned agent yet |
+| Customer replied to a ticket | `customer_replied` | Assigned agent if the ticket is assigned; otherwise all active (non-deactivated) agents and admins |
 
 > This zero-config routing means a solo self-hoster always gets the reply, teams only
 > ping the owner of an assigned ticket, and unowned tickets reach everyone.

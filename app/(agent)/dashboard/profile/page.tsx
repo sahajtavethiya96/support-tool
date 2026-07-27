@@ -54,15 +54,9 @@ export default async function ProfilePage() {
 
   const hasPassword = accounts.some((a) => a.providerId === "credential");
 
+  // Page title + description come from the TopBar (components/agent/topbar.tsx).
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Your Profile</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage your account, password, active sessions, and data.
-        </p>
-      </div>
-
       <AccountIdentityForms
         email={current.user.email}
         name={current.user.name}

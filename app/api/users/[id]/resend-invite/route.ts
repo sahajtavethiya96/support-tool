@@ -1,7 +1,8 @@
-import { and, eq, notExists } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { session as sessionTable, user } from "@/db/schema";
+import { user } from "@/db/schema";
+import { isPendingInvite } from "@/lib/agents";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
 import { db } from "@/lib/db";
@@ -38,17 +39,9 @@ export async function POST(
       role: user.role,
     })
     .from(user)
-    .where(
-      and(
-        eq(user.id, id),
-        notExists(
-          db
-            .select({ id: sessionTable.id })
-            .from(sessionTable)
-            .where(eq(sessionTable.userId, id))
-        )
-      )
-    )
+    // Only a genuine outstanding invitation can be resent — a user created
+    // with a password directly was never sent one.
+    .where(and(eq(user.id, id), isPendingInvite))
     .limit(1);
 
   if (!target) {

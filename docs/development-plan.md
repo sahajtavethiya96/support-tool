@@ -106,10 +106,10 @@ Work through phases in order. Do not start a phase until the previous phase is c
 
 - [ ] `/(admin)/users/page.tsx` — user list with search
 - [ ] Role change (agent ↔ admin) via dialog
-- [ ] Ban / unban via dialog
+- [ ] Deactivate / reactivate via dialog
 - [ ] Delete user via dialog (requires typing email to confirm)
 - [ ] `GET /api/users` — list users (admin only)
-- [ ] `PATCH /api/users/{id}` — update role or ban status (admin only)
+- [ ] `PATCH /api/users/{id}` — update role or active status (admin only)
 - [ ] `DELETE /api/users/{id}` — delete user (admin only)
 - [ ] "Delete Ticket" button on ticket detail (admin only)
 - [ ] `DELETE /api/tickets/{id}` — hard delete with storage cleanup (admin only)

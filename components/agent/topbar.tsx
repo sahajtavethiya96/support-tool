@@ -2,15 +2,20 @@
 
 import {
   BookOpenIcon,
+  ChartBarIcon,
   ChatTextIcon,
   ClockCounterClockwiseIcon,
+  EnvelopeSimpleIcon,
   type Icon,
   KeyIcon,
+  ListChecksIcon,
   PaintBrushIcon,
   SquaresFourIcon,
   TagIcon,
   TicketIcon,
+  UserCircleIcon,
   UsersIcon,
+  WebhooksLogoIcon,
 } from "@phosphor-icons/react";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "./notification-bell";
@@ -43,10 +48,21 @@ const ROUTE_META: Record<string, RouteMeta> = {
     description: "A record of account-level and administrative actions.",
     icon: ClockCounterClockwiseIcon,
   },
+  "/dashboard/profile": {
+    title: "Your Profile",
+    description: "Manage your account, password, active sessions, and data.",
+    icon: UserCircleIcon,
+  },
   "/admin/users": {
     title: "Users",
     description: "Manage agents and admins.",
     icon: UsersIcon,
+  },
+  "/admin/reports": {
+    title: "Reports",
+    description:
+      "Who's busy, how fast the team responds, and what tickets are about.",
+    icon: ChartBarIcon,
   },
   "/admin/appearance": {
     title: "Appearance",
@@ -60,6 +76,18 @@ const ROUTE_META: Record<string, RouteMeta> = {
       "Manage ticket statuses and categories available to agents and customers.",
     icon: TagIcon,
   },
+  "/admin/custom-fields": {
+    title: "Custom Fields",
+    description:
+      "Extra fields collected on the ticket form and shown on every ticket.",
+    icon: ListChecksIcon,
+  },
+  "/admin/email-templates": {
+    title: "Email Templates",
+    description:
+      "Customize the subject and body of each customer-facing email.",
+    icon: EnvelopeSimpleIcon,
+  },
   "/admin/api-keys": {
     title: "API Keys",
     description: "Let external websites create tickets programmatically.",
@@ -68,6 +96,16 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/admin/api-keys/docs": {
     title: "API Documentation",
     description: "Reference for integrating with the public API.",
+    icon: BookOpenIcon,
+  },
+  "/admin/webhooks": {
+    title: "Webhooks",
+    description: "Send ticket events to your own endpoints in real time.",
+    icon: WebhooksLogoIcon,
+  },
+  "/admin/webhooks/docs": {
+    title: "Webhook Documentation",
+    description: "Payload shapes, signing, and retry behavior.",
     icon: BookOpenIcon,
   },
 };

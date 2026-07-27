@@ -35,3 +35,39 @@ export function formatTicketDateTime(date: Date): string {
     minute: "2-digit",
   });
 }
+
+export type AssignableAgent = {
+  id: string;
+  name: string | null;
+  email: string;
+};
+
+/**
+ * Options for an assignee picker.
+ *
+ * Every agent list in the app is filtered to active, invite-accepted users, so
+ * a ticket still assigned to a since-deactivated agent has a value with no
+ * matching option — and SearchableSelect falls back to its "Select" placeholder,
+ * making the ticket look unassigned. Appending the current assignee fixes the
+ * label. It only ever appears while it is already the selected value, so a
+ * deactivated agent can never be picked for a ticket that isn't already theirs.
+ */
+export function buildAssigneeOptions(
+  agents: AssignableAgent[],
+  assignedAgentId: string | null,
+  assignedAgentName?: string | null
+): { label: string; value: string }[] {
+  const options = [
+    { value: "unassigned", label: "Unassigned" },
+    ...agents.map((a) => ({ value: a.id, label: a.name ?? a.email })),
+  ];
+
+  if (assignedAgentId && !agents.some((a) => a.id === assignedAgentId)) {
+    options.push({
+      value: assignedAgentId,
+      label: `${assignedAgentName?.trim() || "Former agent"} (deactivated)`,
+    });
+  }
+
+  return options;
+}

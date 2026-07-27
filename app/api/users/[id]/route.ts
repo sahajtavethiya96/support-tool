@@ -10,6 +10,7 @@ import { auth } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
 import { getPlatformSettings } from "@/lib/settings";
+import { anonymizeUserContent } from "@/lib/user-deletion";
 
 async function getAdminCount() {
   const [{ total }] = await db
@@ -187,16 +188,24 @@ export async function DELETE(
     }
   }
 
-  // Unassign tickets
-  await db
-    .update(tickets)
-    .set({ assignedAgentId: null, updatedAt: new Date() })
-    .where(eq(tickets.assignedAgentId, id));
+  // Hard delete is the erasure path — deactivation (PATCH { banned: true })
+  // is what off-boarding should use, since it keeps ticket history readable.
+  // Anonymize first: the name snapshots are keyed on FKs that this delete
+  // nulls out, so they're unreachable once the user row is gone.
+  await db.transaction(async (tx) => {
+    await anonymizeUserContent(tx, id);
 
-  // Delete sessions, accounts, then user (cascade handles sessions + accounts too, but explicit is clearer)
-  await db.delete(session).where(eq(session.userId, id));
-  await db.delete(account).where(eq(account.userId, id));
-  await db.delete(user).where(eq(user.id, id));
+    // Unassign tickets
+    await tx
+      .update(tickets)
+      .set({ assignedAgentId: null, updatedAt: new Date() })
+      .where(eq(tickets.assignedAgentId, id));
+
+    // Delete sessions, accounts, then user (cascade handles sessions + accounts too, but explicit is clearer)
+    await tx.delete(session).where(eq(session.userId, id));
+    await tx.delete(account).where(eq(account.userId, id));
+    await tx.delete(user).where(eq(user.id, id));
+  });
 
   await audit({
     action: "user.deleted",
@@ -205,7 +214,7 @@ export async function DELETE(
     description: `Deleted user ${target.email}`,
     entityId: id,
     entityType: "user",
-    metadata: { email: target.email, role: target.role },
+    metadata: { email: target.email, role: target.role, anonymized: true },
   });
 
   return NextResponse.json({ ok: true });

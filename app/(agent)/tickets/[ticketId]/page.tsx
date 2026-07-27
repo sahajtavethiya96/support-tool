@@ -5,6 +5,7 @@ import {
   LockSimpleIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { and, asc, desc, eq, gt, lt, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TicketDetailRealtime } from "@/components/agent/ticket-detail-realtime";
@@ -53,6 +54,10 @@ interface Props {
   params: Promise<{ ticketId: string }>;
   searchParams: Promise<TicketListSearchParams>;
 }
+
+// Self-join onto `user` for the assignee — `user` is already used unaliased
+// for the active-agents query further down.
+const assignedAgent = alias(user, "assigned_agent");
 
 /** The neighbor strictly before/after `current` within the same filtered,
  * sorted result set the agent came from — a keyset ("seek") comparison
@@ -164,6 +169,10 @@ export default async function AgentTicketDetailPage({
       customerName: customers.name,
       customerEmail: customers.email,
       assignedAgentId: tickets.assignedAgentId,
+      // Joined separately from the `agents` list below — that list is filtered
+      // to active agents, so a deactivated assignee needs its own name source.
+      assignedAgentName: assignedAgent.name,
+      assignedAgentEmail: assignedAgent.email,
       closedAt: tickets.closedAt,
       createdAt: tickets.createdAt,
       updatedAt: tickets.updatedAt,
@@ -174,6 +183,7 @@ export default async function AgentTicketDetailPage({
     })
     .from(tickets)
     .innerJoin(customers, eq(tickets.customerId, customers.id))
+    .leftJoin(assignedAgent, eq(tickets.assignedAgentId, assignedAgent.id))
     .where(eq(tickets.id, ticketId))
     .limit(1);
 

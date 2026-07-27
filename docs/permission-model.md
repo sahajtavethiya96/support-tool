@@ -37,8 +37,8 @@ Support Tool uses three roles. Customers are not users in the system — they ar
 | Delete ticket (spam) | No | No | Yes |
 | View all users | No | No | Yes |
 | Assign user role | No | No | Yes |
-| Ban / unban user | No | No | Yes |
-| Delete user | No | No | Yes |
+| Deactivate / reactivate user | No | No | Yes |
+| Delete user permanently | No | No | Yes |
 | Access Orbit panel | No | No | Yes |
 | Manage API keys (`/admin/api-keys`) | No | No | Yes |
 

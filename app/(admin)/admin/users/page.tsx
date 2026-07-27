@@ -3,14 +3,15 @@ import {
   CaretRightIcon,
   UsersIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { and, count, desc, eq, exists, ilike, notExists, or } from "drizzle-orm";
+import { and, count, desc, ilike, or } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LocalDateTime } from "@/components/common/local-datetime";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ADMIN_ROLE } from "@/config/platform";
-import { session as sessionTable, user } from "@/db/schema";
+import { user } from "@/db/schema";
+import { hasAcceptedInvite, isPendingInvite } from "@/lib/agents";
 import { requireAdmin } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { getPlatformSettings } from "@/lib/settings";
@@ -32,9 +33,9 @@ export default async function AdminUsersPage({ searchParams }: Props) {
   const params = await searchParams;
   const settings = await getPlatformSettings();
 
-  // Invited users who have never signed in yet — every sign-in method
-  // (password, magic link, Google) creates a session row, so "no session
-  // ever" is the signal that an invite is still outstanding.
+  // Users who were emailed an invitation and haven't signed in yet — see
+  // isPendingInvite. Users created with a password directly were never
+  // invited, so they belong in the main list below, not here.
   const pendingUsers = await db
     .select({
       id: user.id,
@@ -42,16 +43,10 @@ export default async function AdminUsersPage({ searchParams }: Props) {
       email: user.email,
       role: user.role,
       createdAt: user.createdAt,
+      invitedAt: user.invitedAt,
     })
     .from(user)
-    .where(
-      notExists(
-        db
-          .select({ id: sessionTable.id })
-          .from(sessionTable)
-          .where(eq(sessionTable.userId, user.id))
-      )
-    )
+    .where(isPendingInvite)
     .orderBy(desc(user.createdAt));
 
   return (
@@ -83,20 +78,14 @@ async function UsersResults({
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const settings = await getPlatformSettings();
 
-  // Only accepted users belong in this list — pending invitations have
-  // their own section above (see PendingInvitations).
-  const hasAccepted = exists(
-    db
-      .select({ id: sessionTable.id })
-      .from(sessionTable)
-      .where(eq(sessionTable.userId, user.id))
-  );
+  // Everyone except outstanding invitations, which have their own section
+  // above (see PendingInvitations).
   const where = search
     ? and(
-        hasAccepted,
+        hasAcceptedInvite,
         or(ilike(user.name, `%${search}%`), ilike(user.email, `%${search}%`))
       )
-    : hasAccepted;
+    : hasAcceptedInvite;
 
   const [users, [{ total }]] = await Promise.all([
     db
@@ -190,8 +179,8 @@ async function UsersResults({
                             {u.email}
                           </p>
                           {u.banReason && (
-                            <p className="text-xs text-red-500 truncate mt-0.5">
-                              Ban reason: {u.banReason}
+                            <p className="text-xs text-muted-foreground truncate mt-0.5">
+                              Reason: {u.banReason}
                             </p>
                           )}
                         </div>
@@ -212,11 +201,11 @@ async function UsersResults({
                       <span
                         className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium ${
                           u.banned
-                            ? "bg-red-50 border-red-200 text-red-600"
+                            ? "bg-muted/20 border-border text-muted-foreground"
                             : "bg-green-50 border-green-200 text-green-700"
                         }`}
                       >
-                        {u.banned ? "Banned" : "Active"}
+                        {u.banned ? "Deactivated" : "Active"}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
@@ -226,7 +215,7 @@ async function UsersResults({
                       <UserActions
                         isCurrentUser={u.id === currentUserId}
                         passwordResetEnabled={settings.passwordLoginEnabled}
-                        userBanned={u.banned}
+                        userDeactivated={u.banned}
                         userEmail={u.email}
                         userId={u.id}
                         userName={u.name}

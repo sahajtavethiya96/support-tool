@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { requireSession } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { createPasswordSetupToken } from "@/lib/password-setup-token";
+import { anonymizeUserContent } from "@/lib/user-deletion";
 
 export interface ActionState {
   error?: string;
@@ -221,6 +222,9 @@ export async function deleteAccountAction(
   });
 
   await db.transaction(async (tx) => {
+    // Same erasure semantics as the admin delete route — scrub the name
+    // snapshots while the FKs still resolve, then drop the account.
+    await anonymizeUserContent(tx, freshUser.id);
     await tx.delete(sessionTable).where(eq(sessionTable.userId, freshUser.id));
     await tx.delete(account).where(eq(account.userId, freshUser.id));
     await tx.delete(user).where(eq(user.id, freshUser.id));

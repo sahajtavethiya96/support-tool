@@ -36,7 +36,7 @@ user
 ├── email_verified    boolean NOT NULL DEFAULT false
 ├── image             text                         ← storage key for avatar, nullable
 ├── role              text                         ← 'agent' | 'admin' | null
-├── banned            boolean NOT NULL DEFAULT false
+├── banned            boolean NOT NULL DEFAULT false  -- surfaced as "deactivated" in the UI
 ├── ban_reason        text
 ├── ban_expires       timestamp with time zone
 ├── created_at        timestamp with time zone NOT NULL DEFAULT NOW()

@@ -20,8 +20,10 @@ export const AUDIT_ACTIONS: { label: string; value: string }[] = [
   { label: "Data Exported", value: "profile.data_exported" },
   { label: "User Created", value: "user.created" },
   { label: "User Role Updated", value: "user.role_updated" },
-  { label: "User Banned", value: "user.banned" },
-  { label: "User Unbanned", value: "user.unbanned" },
+  // Slugs stay `user.banned`/`user.unbanned` so historical rows keep matching
+  // the filter — only the display label follows the UI's "deactivate" wording.
+  { label: "User Deactivated", value: "user.banned" },
+  { label: "User Reactivated", value: "user.unbanned" },
   { label: "User Deleted", value: "user.deleted" },
   { label: "Password Set by Admin", value: "user.password_set_by_admin" },
   { label: "Ticket Deleted", value: "ticket.deleted" },

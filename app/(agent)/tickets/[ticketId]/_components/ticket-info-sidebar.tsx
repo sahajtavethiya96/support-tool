@@ -29,7 +29,11 @@ import type {
   TicketPriority,
   TicketStatus,
 } from "@/lib/ticket-config";
-import { COLOR_BADGE, formatTicketDateTime } from "@/lib/tickets";
+import {
+  buildAssigneeOptions,
+  COLOR_BADGE,
+  formatTicketDateTime,
+} from "@/lib/tickets";
 import { getInitials } from "@/lib/utils";
 import { CustomerProfilePopover } from "./customer-profile-popover";
 import { SidebarCard } from "./sidebar-card";
@@ -69,6 +73,8 @@ interface Props {
     customerName: string;
     customerEmail: string;
     assignedAgentId: string | null;
+    assignedAgentName: string | null;
+    assignedAgentEmail: string | null;
     createdAt: Date;
     updatedAt: Date;
     closedAt: Date | null;
@@ -479,10 +485,15 @@ export function TicketInfoSidebar({
         <SearchableSelect
           disabled={loading}
           onValueChange={handleAssignChange}
-          options={[
-            { value: "unassigned", label: "Unassigned" },
-            ...agents.map((a) => ({ value: a.id, label: a.name ?? a.email })),
-          ]}
+          options={buildAssigneeOptions(
+            agents,
+            assignedAgentId,
+            // Only relevant while the assignee is still the one the server
+            // rendered — reassigning always lands on an agent from `agents`.
+            assignedAgentId === ticket.assignedAgentId
+              ? (ticket.assignedAgentName ?? ticket.assignedAgentEmail)
+              : null
+          )}
           searchPlaceholder="Search agents…"
           triggerClassName="h-8 w-full text-xs"
           value={assignedAgentId ?? "unassigned"}

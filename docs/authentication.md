@@ -126,7 +126,7 @@ An admin can invite a new agent/admin from **`/admin/users`** ("Invite User") in
 
 - Database-backed sessions (stored in `session` table).
 - Default TTL: **7 days** with sliding expiry — TTL resets on each authenticated request.
-- A banned user's sessions are revoked immediately by the Better Auth Admin Plugin.
+- A deactivated user's sessions are revoked immediately by the Better Auth Admin Plugin.
 - 60-second cookie cache (`session.cookieCache` in `lib/auth.ts`) to skip a DB round-trip on most requests — trusts a signed cookie blob for up to 60s without re-checking the DB. Sign-out (`app/actions/auth.ts`) calls `auth.api.signOut()` directly from a Server Action rather than through the HTTP route, which needs Better Auth's `nextCookies()` plugin (last in the `plugins` array in `lib/auth.ts`) to actually forward the resulting cookie-clearing headers to the browser — without it, the DB session is deleted correctly but the browser keeps a still-valid cache cookie for up to 60s, so the user appears to stay signed in until it expires on its own.
 
 ---
@@ -152,8 +152,8 @@ The Better Auth Admin Plugin gives platform admins additional capabilities:
 
 | Feature | Description |
 |---------|-------------|
-| Ban user | Revokes all sessions. User cannot sign in. |
-| Unban user | Restores sign-in access. |
+| Ban user | Revokes all sessions. User cannot sign in. Surfaced in the admin UI as **Deactivate** — see `docs/admin-portal.md`. |
+| Unban user | Restores sign-in access. Surfaced as **Reactivate**. |
 | Impersonate user | Admin logs in as any user for support. Opens a separate session. |
 | Revoke sessions | Revoke any user's sessions individually or all at once. |
 
@@ -214,7 +214,7 @@ user
 +-- email_verified    boolean default false
 +-- image             text (avatar storage key, nullable)
 +-- role              text  ← 'agent' | 'admin' | 'user' (DB default — no portal access)
-+-- banned            boolean default false
++-- banned            boolean default false  ← surfaced as "deactivated" in the UI
 +-- ban_reason        text nullable
 +-- ban_expires       timestamp nullable
 +-- created_at        timestamp
@@ -266,7 +266,7 @@ platform_settings (db/schema/settings.ts — not a Better Auth table)
 | Session hijacking | Database-backed sessions; token hashed in DB |
 | CSRF | Better Auth handles CSRF on all POST routes |
 | Token reuse | Magic links are single-use |
-| Banned users | Sessions revoked immediately on ban |
+| Deactivated users | Sessions revoked immediately on deactivation |
 | Disabled sign-in methods bypassed via direct API call | `lib/auth.ts`'s `hooks.before` middleware rejects `/sign-in/email`, `/sign-in/magic-link`, `/sign-in/social`, `/request-password-reset`, `/reset-password` server-side when the matching `platform_settings` toggle is off — not just a hidden UI button |
 | Password brute-forcing | Better Auth's built-in rate limiting (on by default in production); 8-character minimum |
 | Locking out all sign-in | The settings API and UI both refuse to disable the last remaining enabled method |

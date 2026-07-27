@@ -3,9 +3,10 @@
 import {
   DotsThreeIcon,
   KeyIcon,
-  ProhibitIcon,
   TrashIcon,
   UserGearIcon,
+  UserMinusIcon,
+  UserPlusIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -36,7 +37,12 @@ interface Props {
   userName: string;
   userEmail: string;
   userRole: string;
-  userBanned: boolean;
+  /**
+   * Backed by `user.banned`. Surfaced as "deactivated" throughout the UI —
+   * off-boarding a colleague is the common case, not a punishment. The column
+   * name is left alone because Better Auth's Admin Plugin owns it.
+   */
+  userDeactivated: boolean;
   isCurrentUser: boolean;
   passwordResetEnabled: boolean;
 }
@@ -46,7 +52,7 @@ export function UserActions({
   userName,
   userEmail,
   userRole,
-  userBanned,
+  userDeactivated,
   isCurrentUser,
   passwordResetEnabled,
 }: Props) {
@@ -58,11 +64,11 @@ export function UserActions({
   const [roleLoading, setRoleLoading] = useState(false);
   const [roleError, setRoleError] = useState<string | null>(null);
 
-  // Ban dialog
-  const [banOpen, setBanOpen] = useState(false);
-  const [banReason, setBanReason] = useState("");
-  const [banLoading, setBanLoading] = useState(false);
-  const [banError, setBanError] = useState<string | null>(null);
+  // Deactivate / reactivate dialog
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deactivateReason, setDeactivateReason] = useState("");
+  const [deactivateLoading, setDeactivateLoading] = useState(false);
+  const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
   // Delete dialog
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -105,37 +111,40 @@ export function UserActions({
     }
   }
 
-  async function handleBan() {
-    setBanLoading(true);
-    setBanError(null);
+  async function handleDeactivate() {
+    setDeactivateLoading(true);
+    setDeactivateError(null);
     try {
       const res = await fetch(`/api/users/${userId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ banned: true, banReason: banReason.trim() || undefined }),
+        body: JSON.stringify({
+          banned: true,
+          banReason: deactivateReason.trim() || undefined,
+        }),
       });
       if (!res.ok) {
         const d = (await res.json()) as { error?: string };
-        const msg = d.error ?? "Failed to ban user.";
-        setBanError(msg);
+        const msg = d.error ?? "Failed to deactivate user.";
+        setDeactivateError(msg);
         toast.error(msg);
         return;
       }
-      setBanOpen(false);
-      setBanReason("");
-      toast.success(`${userName} has been banned.`);
+      setDeactivateOpen(false);
+      setDeactivateReason("");
+      toast.success(`${userName} has been deactivated.`);
       router.refresh();
     } catch {
-      setBanError("Network error.");
+      setDeactivateError("Network error.");
       toast.error("Network error.");
     } finally {
-      setBanLoading(false);
+      setDeactivateLoading(false);
     }
   }
 
-  async function handleUnban() {
-    setBanLoading(true);
-    setBanError(null);
+  async function handleReactivate() {
+    setDeactivateLoading(true);
+    setDeactivateError(null);
     try {
       const res = await fetch(`/api/users/${userId}`, {
         method: "PATCH",
@@ -144,19 +153,19 @@ export function UserActions({
       });
       if (!res.ok) {
         const d = (await res.json()) as { error?: string };
-        const msg = d.error ?? "Failed to unban user.";
-        setBanError(msg);
+        const msg = d.error ?? "Failed to reactivate user.";
+        setDeactivateError(msg);
         toast.error(msg);
         return;
       }
-      setBanOpen(false);
-      toast.success(`${userName} has been unbanned.`);
+      setDeactivateOpen(false);
+      toast.success(`${userName} has been reactivated.`);
       router.refresh();
     } catch {
-      setBanError("Network error.");
+      setDeactivateError("Network error.");
       toast.error("Network error.");
     } finally {
-      setBanLoading(false);
+      setDeactivateLoading(false);
     }
   }
 
@@ -263,28 +272,38 @@ export function UserActions({
 
           <DropdownMenuSeparator />
 
-          {userBanned ? (
-            <DropdownMenuItem onSelect={() => { setBanError(null); setBanOpen(true); }}>
-              <ProhibitIcon className="size-4" />
-              Unban
+          {/* Deactivate is the primary off-boarding action — it keeps ticket
+              history and assignment intact. Delete sits below its own
+              separator because it is the rare, irreversible erasure path. */}
+          {userDeactivated ? (
+            <DropdownMenuItem
+              onSelect={() => { setDeactivateError(null); setDeactivateOpen(true); }}
+            >
+              <UserPlusIcon className="size-4" />
+              Reactivate
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem
               disabled={isCurrentUser}
-              onSelect={() => { setBanReason(""); setBanError(null); setBanOpen(true); }}
-              variant="destructive"
+              onSelect={() => {
+                setDeactivateReason("");
+                setDeactivateError(null);
+                setDeactivateOpen(true);
+              }}
             >
-              <ProhibitIcon className="size-4" />
-              Ban
+              <UserMinusIcon className="size-4" />
+              Deactivate
             </DropdownMenuItem>
           )}
+
+          <DropdownMenuSeparator />
 
           <DropdownMenuItem
             onSelect={() => { setDeleteEmail(""); setDeleteError(null); setDeleteOpen(true); }}
             variant="destructive"
           >
             <TrashIcon className="size-4" />
-            Delete
+            Delete Permanently
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -343,53 +362,49 @@ export function UserActions({
         </DialogContent>
       </Dialog>
 
-      {/* Ban / Unban Dialog */}
-      <Dialog open={banOpen} onOpenChange={setBanOpen}>
+      {/* Deactivate / Reactivate Dialog */}
+      <Dialog open={deactivateOpen} onOpenChange={setDeactivateOpen}>
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-foreground">
-              {userBanned ? "Unban User" : "Ban User"}
+              {userDeactivated ? "Reactivate User" : "Deactivate User"}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              {userBanned
-                ? `Restore sign-in access for ${userName}.`
-                : `${userName} will be signed out immediately and cannot sign in until unbanned.`}
+              {userDeactivated
+                ? `Restore sign-in access for ${userName}. They become assignable again and will start receiving notifications.`
+                : `${userName} will be signed out immediately and can no longer sign in or be assigned new tickets. Their existing tickets stay assigned to them and their reply history is unchanged. Reversible at any time.`}
             </DialogDescription>
           </DialogHeader>
-          {!userBanned && (
+          {!userDeactivated && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Ban reason (optional)</Label>
+              <Label className="text-xs text-muted-foreground">Reason (optional)</Label>
               <Textarea
-                value={banReason}
-                onChange={(e) => setBanReason(e.target.value)}
-                placeholder="Reason for ban…"
+                value={deactivateReason}
+                onChange={(e) => setDeactivateReason(e.target.value)}
+                placeholder="e.g. Left the company"
                 className="resize-none"
                 rows={2}
               />
             </div>
           )}
-          {banError && <p className="text-xs text-red-600">{banError}</p>}
+          {deactivateError && <p className="text-xs text-red-600">{deactivateError}</p>}
           <DialogFooter className="gap-2">
             <Button
               variant="outline"
               className="border-border text-foreground"
-              onClick={() => setBanOpen(false)}
-              disabled={banLoading}
+              onClick={() => setDeactivateOpen(false)}
+              disabled={deactivateLoading}
             >
               Cancel
             </Button>
             <Button
-              className={
-                userBanned
-                  ? "bg-primary hover:bg-primary/90 text-primary-foreground"
-                  : "bg-red-600 hover:bg-red-700 text-white"
-              }
-              onClick={userBanned ? handleUnban : handleBan}
-              disabled={banLoading}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
+              onClick={userDeactivated ? handleReactivate : handleDeactivate}
+              disabled={deactivateLoading}
             >
-              {banLoading
-                ? userBanned ? "Unbanning…" : "Banning…"
-                : userBanned ? "Unban" : "Ban User"}
+              {deactivateLoading
+                ? userDeactivated ? "Reactivating…" : "Deactivating…"
+                : userDeactivated ? "Reactivate" : "Deactivate"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -399,11 +414,14 @@ export function UserActions({
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Delete User?</DialogTitle>
+            <DialogTitle className="text-foreground">Delete Permanently?</DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Permanently delete <strong className="text-foreground">{userName}</strong>. Their assigned tickets will become unassigned. This cannot be undone.
+              Erases <strong className="text-foreground">{userName}</strong> from the platform. Their assigned tickets become unassigned, and their name is replaced with &ldquo;Deleted user&rdquo; on every reply, note, and activity entry they left behind. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
+          <p className="rounded-md bg-accent px-3 py-2 text-xs text-muted-foreground">
+            Off-boarding someone? <strong className="text-foreground">Deactivate</strong> instead — it revokes access but keeps their ticket history readable.
+          </p>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">
               Type <span className="font-mono text-foreground">{userEmail}</span> to confirm

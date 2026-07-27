@@ -149,6 +149,10 @@ export async function POST(request: NextRequest) {
     emailVerified: true,
     role,
     banned: false,
+    // Only the emailed-invite path marks the user as invited — a directly
+    // set password means there is no invitation to accept or resend, so the
+    // user is active immediately rather than pending.
+    invitedAt: password === undefined ? now : null,
     createdAt: now,
     updatedAt: now,
   });
