@@ -9,8 +9,10 @@ import { cn } from "@/lib/utils";
 export function UserSearch() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [q, setQ] = useState(searchParams.get("q") ?? "");
+  const urlQ = searchParams.get("q") ?? "";
+  const [q, setQ] = useState(urlQ);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastUrlQ = useRef(urlQ);
 
   const push = useCallback(
     (value: string) => {
@@ -39,6 +41,16 @@ export function UserSearch() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [q, searchParams, push]);
+
+  // Adopt URL changes this input didn't make — browser back/forward, and the
+  // reset Add User does so a newly created user isn't hidden behind a filter.
+  // Without this the debounce above would push the stale term straight back.
+  useEffect(() => {
+    if (urlQ !== lastUrlQ.current) {
+      lastUrlQ.current = urlQ;
+      setQ(urlQ);
+    }
+  }, [urlQ]);
 
   return (
     <div className="relative w-72">

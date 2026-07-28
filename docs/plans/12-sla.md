@@ -103,10 +103,18 @@ page, and the client-side ticking badges:
 - `resolveWaitState(ticket)` → `"waiting_for_agent" | "waiting_for_customer" | "resolved"`.
 - `computeSlaSnapshot(ticket, policy, now)` → builds `firstResponse` /
   `nextResponse` / `resolution` metric snapshots (each `{ targetSeconds,
-  elapsedSeconds, asOf, live, frozen? }`). First Response and Resolution are
-  frozen (final met/breached verdict) once resolved; Next Response only
-  exists once the first response has happened and the ticket is currently
-  waiting on the agent.
+  elapsedSeconds, asOf, live, frozen?, paused? }`). First Response and
+  Resolution are frozen (final met/breached verdict) once resolved; Next
+  Response only exists once the first response has happened and the ticket is
+  currently waiting on the agent. Three distinct clock states, not two:
+  `live` (advancing), `paused` (stopped, still owed — Resolution while waiting
+  on the customer), and finished (`frozen` holds the final verdict). Every
+  elapsed figure on a closed ticket is pinned to `closedAt`, never to `now` —
+  including a ticket closed with no agent reply at all, whose First Response
+  would otherwise report an ever-growing "took Xd".
+- `getSlaOutcome(snapshot)` → `"met" | "breached" | null` — a resolved
+  ticket's single verdict across all targets (breached if any was missed).
+  Null while open, or when no policy applies.
 - `getLiveElapsedSeconds(metric, nowMs)` / `getMetricStatus(metric, nowMs)` —
   re-derive the current elapsed time and `"met" | "on_track" | "warning" |
   "breached"` status. `WARNING_THRESHOLD = 0.8` (80% of target elapsed →
@@ -135,13 +143,23 @@ every 30s via `Date.now()` — hydration-safe the same way
 the snapshot's own `asOf`, then an effect takes over).
 
 - `<SlaWaitBadge>` — "Open for 3d 4h" + "Waiting for agent · 2h 15m" (or
-  "Waiting for customer…" / "Resolved").
+  "Waiting for customer…"). Once resolved it switches to a single fixed
+  "Resolved in 2d 4h" (`snapshot.resolvedInSeconds`, created → closed) — the
+  live clock is never used on a closed ticket, or "Open for" would climb
+  forever after closure.
 - `<SlaMetricBadge>` — one colored pill per metric, color from
   `getMetricStatus()` reusing `lib/tickets.ts`'s existing `COLOR_BADGE`
-  palette (green/emerald → on track or met, amber → warning, red → breached).
+  palette (emerald → on track, amber → warning, red → breached). "Met" is
+  deliberately **muted, not green**: it's a finished target, so it shouldn't
+  compete for attention with the SLAs still running. A `paused` metric renders
+  "paused · 3h left" and never claims "met".
+- `<SlaOutcomeBadge>` — the closed-ticket verdict pill, "SLA met" (muted) or
+  "SLA breached" (red), from `getSlaOutcome()`; `title` carries the per-target
+  breakdown. Renders nothing while the ticket is open.
 - `pickMostUrgentMetric()` — picks the single worst-status metric among
   Next-or-First-Response and Resolution, for the ticket list's SLA column
-  where space only allows one badge.
+  where space only allows one badge. Only used while the ticket is open; a
+  closed row shows `<SlaOutcomeBadge>` instead.
 
 ## Admin UI
 

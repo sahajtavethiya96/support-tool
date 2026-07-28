@@ -8,6 +8,9 @@ export type WaitState = "waiting_for_agent" | "waiting_for_customer" | "resolved
 
 export type MetricStatus = "met" | "on_track" | "warning" | "breached";
 
+/** A resolved ticket's final SLA verdict, across all of its targets. */
+export type SlaOutcome = "met" | "breached";
+
 /** "45m", "2h 15m", "1d 4h", "3d" — shared by the admin policy form (minutes
  * → seconds) and the ticking SLA badges (live elapsed/remaining seconds). */
 export function formatDuration(totalSeconds: number): string {
@@ -37,8 +40,13 @@ export interface SlaMetricSnapshot {
   asOf: string;
   /** True while this metric's elapsed time keeps advancing in real time. */
   live: boolean;
-  /** Final outcome once `!live` (already responded / ticket resolved). */
+  /** Final outcome once the target is genuinely finished (already responded /
+   * ticket resolved). Absent while `live` or `paused`. */
   frozen?: "met" | "breached";
+  /** Clock stopped but the target is NOT finished — the ticket is still open
+   * and the ball is in the customer's court. Renders as a paused countdown;
+   * never claims "met", because nothing has been met yet. */
+  paused?: boolean;
 }
 
 export interface SlaSnapshot {
@@ -46,6 +54,10 @@ export interface SlaSnapshot {
   /** When the CURRENT wait state began — null once resolved. */
   waitingSince: string | null;
   createdAt: string;
+  /** Total lifetime, created → closed. Null while still open. Every
+   * "how long has this been around" readout switches to this once resolved,
+   * so nothing keeps counting up after the ticket is done. */
+  resolvedInSeconds: number | null;
   /** Null only when no SLA policy applies at all (e.g. none configured yet). */
   firstResponse: SlaMetricSnapshot | null;
   /** Null before the first response happens, or while waiting on the
@@ -100,6 +112,9 @@ export function computeSlaSnapshot(
     waitState,
     waitingSince: ticket.waitingSince ? ticket.waitingSince.toISOString() : null,
     createdAt: ticket.createdAt.toISOString(),
+    resolvedInSeconds: ticket.closedAt
+      ? secondsBetween(ticket.createdAt, ticket.closedAt)
+      : null,
   };
 
   if (!policy) {
@@ -108,11 +123,12 @@ export function computeSlaSnapshot(
 
   // First response — elapsed is frozen the moment firstRespondedAt is set;
   // otherwise it's still climbing (unless the ticket got resolved without
-  // ever getting one, in which case it's frozen at the resolution time).
+  // ever getting one, in which case it's frozen at the close time — not at
+  // `now`, or a closed-unanswered ticket's "took Xd" would grow forever).
   const firstResponseLive = !ticket.firstRespondedAt && waitState !== "resolved";
   const firstResponseElapsed = secondsBetween(
     ticket.createdAt,
-    ticket.firstRespondedAt ?? now
+    ticket.firstRespondedAt ?? ticket.closedAt ?? now
   );
   const firstResponseTarget = policy.firstResponseMinutes * 60;
   const firstResponse: SlaMetricSnapshot = {
@@ -149,21 +165,25 @@ export function computeSlaSnapshot(
     waitState === "waiting_for_agent" ? secondsBetween(since, now) : 0;
   const resolutionElapsed = ticket.slaActiveSeconds + liveSpanSeconds;
   const resolutionTarget = policy.resolutionMinutes * 60;
-  // Only "live" (still advancing) while actively waiting on the agent —
-  // paused (waiting on the customer) and resolved are both non-advancing,
-  // just with different reasons, so both render as a frozen snapshot.
+  // Only "live" (still advancing) while actively waiting on the agent.
+  // Paused (waiting on the customer) and resolved are both non-advancing, but
+  // they are NOT the same verdict: resolved is final (met/breached), paused is
+  // a stopped countdown on a ticket that still has to be resolved.
   const resolutionLive = waitState === "waiting_for_agent";
+  const resolutionPaused = !resolutionLive && waitState !== "resolved";
   const resolution: SlaMetricSnapshot = {
     label: "Resolution",
     targetSeconds: resolutionTarget,
     elapsedSeconds: resolutionElapsed,
     asOf: nowIso,
     live: resolutionLive,
-    frozen: resolutionLive
-      ? undefined
-      : resolutionElapsed <= resolutionTarget
-        ? "met"
-        : "breached",
+    paused: resolutionPaused || undefined,
+    frozen:
+      resolutionLive || resolutionPaused
+        ? undefined
+        : resolutionElapsed <= resolutionTarget
+          ? "met"
+          : "breached",
   };
 
   return { ...base, firstResponse, nextResponse, resolution };
@@ -186,7 +206,10 @@ export function getMetricStatus(
   metric: SlaMetricSnapshot,
   nowMs: number
 ): MetricStatus {
-  if (!metric.live) {
+  // Paused metrics fall through to the ratio check below: the clock is stopped
+  // but the target is still owed, so it stays on_track/warning/breached — a
+  // paused metric can never report "met".
+  if (!(metric.live || metric.paused)) {
     return metric.frozen ?? "met";
   }
   if (metric.targetSeconds <= 0) {
@@ -200,6 +223,25 @@ export function getMetricStatus(
     return "warning";
   }
   return "on_track";
+}
+
+/**
+ * A resolved ticket's single SLA verdict — breached if ANY target was missed,
+ * met only if every one held. This is what a closed ticket shows in place of
+ * the countdown it no longer has: the outcome, not a running clock.
+ * Null while the ticket is still open, or when no policy applies.
+ */
+export function getSlaOutcome(snapshot: SlaSnapshot): SlaOutcome | null {
+  if (snapshot.waitState !== "resolved") {
+    return null;
+  }
+  const metrics = [snapshot.firstResponse, snapshot.resolution].filter(
+    (m): m is SlaMetricSnapshot => m !== null
+  );
+  if (metrics.length === 0) {
+    return null;
+  }
+  return metrics.some((m) => m.frozen === "breached") ? "breached" : "met";
 }
 
 export interface SlaTransitionPatch {

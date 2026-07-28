@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { MagnifyingGlassIcon, ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr";
+import { NotFoundRecovery } from "@/components/common/not-found-recovery";
 
 export const metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
     <main className="min-h-screen bg-public flex items-center justify-center px-4">
+      <NotFoundRecovery />
       <div className="bg-white rounded-xl border border-sand shadow-soft shadow-sm p-10 max-w-sm w-full text-center">
         <div className="inline-flex items-center justify-center size-12 rounded-full bg-sand/30 mb-4">
           <MagnifyingGlassIcon className="size-6 text-bark" />

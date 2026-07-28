@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { SearchableSelect } from "@/components/common/searchable-select";
-import { SlaMetricBadge, SlaWaitBadge } from "@/components/common/sla-badge";
+import {
+  SlaMetricBadge,
+  SlaOutcomeBadge,
+  SlaWaitBadge,
+} from "@/components/common/sla-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -418,7 +422,10 @@ export function TicketInfoSidebar({
         title="SLA"
         {...accordionProps("sla")}
       >
-        <SlaWaitBadge snapshot={slaSnapshot} />
+        <div className="flex items-center justify-between gap-2">
+          <SlaWaitBadge snapshot={slaSnapshot} />
+          <SlaOutcomeBadge className="shrink-0" snapshot={slaSnapshot} />
+        </div>
         <div className="space-y-1.5">
           {slaSnapshot.firstResponse && (
             <SlaMetricBadge className="w-full justify-start" metric={slaSnapshot.firstResponse} />

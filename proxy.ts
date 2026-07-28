@@ -3,6 +3,22 @@ import { NextResponse } from "next/server";
 import { ADMIN_ROLE, AGENT_ROLE } from "@/config/platform";
 import { auth } from "@/lib/auth";
 
+// Note for anyone tempted to special-case RSC requests here: you can't. Next
+// deletes the whole FLIGHT_HEADERS set (`rsc`, `next-router-state-tree`,
+// `next-router-prefetch`, …) and the `_rsc` search param before invoking
+// middleware, so a client-side navigation and a plain document request look
+// byte-for-byte identical from inside this function. A redirect is the only
+// tool available; the client-side half of the expired-session handling lives in
+// components/agent/session-guard.tsx.
+function redirectTo(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  // The search string belongs to the page we're leaving (ticket list filters,
+  // pagination) — it means nothing at the target and only confuses it.
+  url.search = "";
+  return NextResponse.redirect(url);
+}
+
 export async function proxy(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   const isApi = request.nextUrl.pathname.startsWith("/api/");
@@ -11,9 +27,7 @@ export async function proxy(request: NextRequest) {
     if (isApi) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectTo(request, "/login");
   }
 
   const { id, name, email, role, banned } = session.user;
@@ -22,9 +36,7 @@ export async function proxy(request: NextRequest) {
     if (isApi) {
       return NextResponse.json({ error: "Account banned" }, { status: 403 });
     }
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectTo(request, "/login");
   }
 
   const userRole = (role as string) ?? "";
@@ -40,7 +52,7 @@ export async function proxy(request: NextRequest) {
     if (isApi) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return NextResponse.redirect(new URL("/tickets", request.url));
+    return redirectTo(request, "/tickets");
   }
 
   // Agent+admin routes
@@ -48,7 +60,7 @@ export async function proxy(request: NextRequest) {
     if (isApi) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return NextResponse.redirect(new URL("/login", request.url));
+    return redirectTo(request, "/login");
   }
 
   // Inject user info and pathname into request headers for layouts and API routes

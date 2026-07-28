@@ -2,8 +2,9 @@
 
 import { PlusIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +24,7 @@ interface Props {
 
 export function AddUserDialog({ passwordLoginEnabled }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,6 +33,20 @@ export function AddUserDialog({ passwordLoginEnabled }: Props) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // The list is server-rendered, so the new row only exists once the RSC
+  // refetch commits. Keep the dialog in its submitting state until then —
+  // otherwise it closes onto a list that still looks unchanged.
+  const [refreshing, startRefresh] = useTransition();
+  const [createdName, setCreatedName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (createdName && !refreshing) {
+      setOpen(false);
+      toast.success(`${createdName} has been added.`);
+      setCreatedName(null);
+    }
+  }, [createdName, refreshing]);
 
   function handleOpen() {
     setName("");
@@ -72,8 +88,18 @@ export function AddUserDialog({ passwordLoginEnabled }: Props) {
         setError(data.error ?? "Something went wrong.");
         return;
       }
-      setOpen(false);
-      router.refresh();
+      // Newest-first ordering puts the new user at the top of page 1, so an
+      // active search or a later page has to be cleared for them to show up
+      // at all — a filter they don't match would hide them just as well.
+      const filtered = searchParams.get("q") || searchParams.get("page");
+      startRefresh(() => {
+        if (filtered) {
+          router.replace("/admin/users");
+        } else {
+          router.refresh();
+        }
+      });
+      setCreatedName(name.trim());
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -208,10 +234,10 @@ export function AddUserDialog({ passwordLoginEnabled }: Props) {
                 </Button>
                 <Button
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
-                  disabled={loading || !canSubmit}
+                  disabled={loading || refreshing || !canSubmit}
                   type="submit"
                 >
-                  {loading ? "Adding…" : "Add User"}
+                  {loading || refreshing ? "Adding…" : "Add User"}
                 </Button>
               </DialogFooter>
             </form>

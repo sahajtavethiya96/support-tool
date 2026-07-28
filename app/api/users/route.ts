@@ -1,6 +1,6 @@
 import { createId } from "@paralleldrive/cuid2";
 import { APIError } from "better-auth/api";
-import { count, eq, ilike, or } from "drizzle-orm";
+import { count, desc, eq, ilike, or } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { ADMIN_ROLE, AGENT_ROLE } from "@/config/platform";
@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
       })
       .from(user)
       .where(where)
-      .orderBy(user.createdAt)
+      // Newest first — must match the ordering in /admin/users.
+      .orderBy(desc(user.createdAt))
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
     db.select({ total: count() }).from(user).where(where),

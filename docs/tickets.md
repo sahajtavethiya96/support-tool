@@ -136,15 +136,26 @@ The SLA clock rides the same `tickets.awaitingReply` flag the rest of the app al
 
 ### Display
 
-Shown on both the ticket list (customizable **SLA** column — see § Ticket List Columns) and the ticket detail page's **SLA** sidebar card: "Open for" (total ticket age), the current wait state with its duration ("Waiting for agent · 2h 15m" / "Waiting for customer…" / "Resolved"), and each applicable metric as a colored pill:
+Shown on both the ticket list (customizable **SLA** column — see § Ticket List Columns) and the ticket detail page's **SLA** sidebar card. While the ticket is **open**: "Open for" (total ticket age), the current wait state with its duration ("Waiting for agent · 2h 15m" / "Waiting for customer…"), and each applicable metric as a colored pill:
 
 | Color | Meaning |
 |-------|---------|
-| Green | On track, or already met |
+| Green | On track |
 | Yellow | Live and ≥80% of the target elapsed (approaching deadline) |
 | Red | Breached (live and over target, or a frozen breached outcome) |
+| Grey | Already met — a finished target, kept quiet so live SLAs stand out |
 
 The countdown ticks forward client-side every 30 seconds without a page reload — the server sends one snapshot per ticket and the client re-derives the current elapsed time from it.
+
+**Once the ticket is closed, every clock stops.** There is no countdown left to run, so the display switches to the outcome:
+
+- "Open for" becomes **"Resolved in 2d 4h"** — the ticket's total lifetime (created → closed), a fixed number. It never keeps counting up after closure.
+- The list's SLA column drops the most-urgent-metric pill and shows one **verdict pill** instead: **"SLA met"** (grey) or **"SLA breached"** (red, if *any* target was missed). Hover for the per-target breakdown.
+- The detail sidebar shows the same verdict pill alongside every individual target's final result.
+
+A breach stays red after closing — it's the permanent record the team reports on. A met target goes grey, because a wall of green on closed tickets drowns out the open ones that actually need attention.
+
+While a ticket is open but **waiting on the customer**, the Resolution clock is paused, not finished: it reads "paused · 3h left" (or "paused · overdue by 20m"). It never reports "met" — nothing has been met until the ticket is actually resolved.
 
 ### Business rules
 
@@ -172,9 +183,10 @@ from the "Columns" button above the table. Checkbox, `#`, and Subject are always
 
 - Persisted per user in `user_ticket_table_prefs` (`columns` jsonb — visibility + order), via
   `PATCH /api/tickets/table-columns`. Not shared across agents.
-- **SLA** — "Open for" + current wait state, plus the single most urgent metric (First/Next Response or
-  Resolution, whichever is closest to breaching). See § SLA for the full model; the detail page's SLA
-  sidebar card shows all three metrics.
+- **SLA** — for an open ticket: "Open for" + current wait state, plus the single most urgent metric
+  (First/Next Response or Resolution, whichever is closest to breaching). For a closed ticket:
+  "Resolved in …" + a single "SLA met" / "SLA breached" verdict pill. See § SLA for the full model;
+  the detail page's SLA sidebar card shows all three metrics.
 - **Tags** — the ticket's tags, read-only in this view (manage them from the ticket detail sidebar).
 - **Updated By** — the most recent **agent/admin** actor from `ticket_activity` for that ticket (customer
   activity is excluded); shows "—" if no agent/admin has touched it yet.

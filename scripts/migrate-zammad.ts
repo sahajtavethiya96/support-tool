@@ -22,12 +22,16 @@
  *     case variants of one tag collapse into a single shared row
  *   ✗ Zammad's ticket NUMBER (this app assigns its own serial; the original is
  *     recorded in a `zammad_migrated` activity row's metadata)
+ *   ✓ the ASSIGNEE (Zammad's ticket owner) — matched to a Support Tool user by
+ *     email, so the tickets list shows the same agent it did in Zammad
  *   ~ agent ACCOUNTS — run scripts/migrate-zammad-users.ts FIRST (creates a
  *     Support Tool `user` per Zammad agent/admin) and this script links every
- *     reply's authorId/uploadedById to that account by email as it migrates.
- *     If a reply's author has no matching account yet, it just keeps their
- *     name/role as plain text (authorId stays null) — safe either order, but
- *     users-then-tickets gets more replies linked without a second pass.
+ *     reply's authorId/uploadedById AND the ticket's assignee to that account
+ *     by email as it migrates. If they have no matching account yet, the reply
+ *     keeps the author's name/role as plain text (authorId stays null) and the
+ *     ticket imports Unassigned — safe either order: every ticket records its
+ *     Zammad owner in the `zammad_migrated` activity metadata, and re-running
+ *     migrate-zammad-users.ts afterwards backfills the assignee from it.
  *
  * IDEMPOTENT / RESUMABLE
  *   Each migrated ticket gets a `ticket_activity` row (action "zammad_migrated",
@@ -55,7 +59,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createId } from "@paralleldrive/cuid2";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   ticketActivity,
   ticketAttachments,
@@ -237,16 +241,24 @@ async function resolveLocalAuthorId(
   const email = (zUser?.email ?? "").trim().toLowerCase();
   let localId: string | null = null;
   if (email) {
+    // lower() on both sides: Zammad and Better Auth don't agree on case, and
+    // a case-mismatched agent email is exactly how an assignee silently
+    // migrates as "Unassigned".
     const [row] = await db
       .select({ id: user.id })
       .from(user)
-      .where(eq(user.email, email))
+      .where(sql`lower(${user.email}) = ${email}`)
       .limit(1);
     localId = row?.id ?? null;
   }
   localUserIdByZammadUserId.set(zammadUserId, localId);
   return localId;
 }
+
+// Zammad owners (ticket assignees) with no Support Tool account at migration
+// time — those tickets land unassigned until scripts/migrate-zammad-users.ts
+// creates the accounts and backfills them. Reported in the summary.
+const unlinkedOwners = new Set<string>();
 
 function zUserName(u: ZUser | null): string {
   if (!u) {
@@ -474,12 +486,18 @@ async function migrateOneTicket(
 
   // Assignee — same email-matched lookup used for comment authors. Only
   // resolves to a real agent if scripts/migrate-zammad-users.ts already
-  // created their account; otherwise the ticket lands unassigned, same as
-  // if owner_id were absent.
-  const assignedAgentId =
+  // created their account; otherwise the ticket lands unassigned for now and
+  // the owner identity recorded on the `zammad_migrated` activity row below
+  // lets migrate-zammad-users.ts link it on a later run.
+  const owner =
     zTicket.owner_id && zTicket.owner_id > 1
-      ? await resolveLocalAuthorId(zTicket.owner_id)
+      ? await getZUser(zTicket.owner_id)
       : null;
+  const ownerEmail = (owner?.email ?? "").trim().toLowerCase();
+  const assignedAgentId = owner ? await resolveLocalAuthorId(owner.id) : null;
+  if (owner && !assignedAgentId) {
+    unlinkedOwners.add(ownerEmail || zUserName(owner) || `id ${owner.id}`);
+  }
 
   const opening = articles[0];
   const rest = articles.slice(1);
@@ -723,6 +741,15 @@ async function migrateOneTicket(
           metadata: {
             zammadTicketId: zTicket.id,
             zammadNumber: zTicket.number,
+            // Owner identity, always recorded (null = the ticket had no owner
+            // in Zammad) even when it already resolved to a local account:
+            // it's what scripts/migrate-zammad-users.ts's assignee backfill
+            // matches on when tickets were migrated before the agents had
+            // accounts — and its presence tells that script it doesn't need a
+            // Zammad round-trip for this ticket.
+            zammadOwnerId: owner?.id ?? null,
+            zammadOwnerEmail: ownerEmail || null,
+            zammadOwnerName: owner ? zUserName(owner) || null : null,
           },
           createdAt,
         },
@@ -905,6 +932,14 @@ async function main() {
   console.log(`  comments imported:     ${totalComments}`);
   console.log(`  attachments imported:  ${totalAttachments}`);
   console.log(`  tags imported:         ${totalTags}`);
+  if (unlinkedOwners.size > 0) {
+    console.log(
+      `\n  ${unlinkedOwners.size} Zammad assignee(s) had no Support Tool account, so those ` +
+        "tickets imported as Unassigned:\n" +
+        [...unlinkedOwners].map((o) => `    - ${o}`).join("\n") +
+        "\n  Run `pnpm migrate:zammad:users` — it creates the accounts and backfills the assignee."
+    );
+  }
   if (failed > 0) {
     console.log(
       `\n  ${failed} ticket(s) failed — see ${CHECKPOINT_FILE} (.failed). Re-run to retry only those.`

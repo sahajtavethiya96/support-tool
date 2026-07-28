@@ -3,7 +3,7 @@ import {
   CaretRightIcon,
   UsersIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { count, ilike, or } from "drizzle-orm";
+import { count, desc, ilike, or } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LocalDateTime } from "@/components/common/local-datetime";
@@ -75,7 +75,10 @@ async function UsersResults({
       })
       .from(user)
       .where(where)
-      .orderBy(user.createdAt)
+      // Newest first — a just-added user must land at the top of page 1.
+      // Ascending would append them to the last page, where they are
+      // invisible on any install with more than PAGE_SIZE users.
+      .orderBy(desc(user.createdAt))
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
     db.select({ total: count() }).from(user).where(where),

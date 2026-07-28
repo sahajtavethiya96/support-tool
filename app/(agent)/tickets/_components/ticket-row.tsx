@@ -22,7 +22,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SlaMetricBadge, SlaWaitBadge, pickMostUrgentMetric } from "@/components/common/sla-badge";
+import {
+  pickMostUrgentMetric,
+  SlaMetricBadge,
+  SlaOutcomeBadge,
+  SlaWaitBadge,
+} from "@/components/common/sla-badge";
 import type { SlaSnapshot } from "@/lib/sla";
 import type { TicketPriority, TicketStatus } from "@/lib/ticket-config";
 import {
@@ -233,6 +238,16 @@ export function TicketRow({
           </Select>
         );
       case "sla": {
+        // A closed ticket has no countdown left — show the final verdict
+        // instead of the most-urgent live metric.
+        if (row.slaSnapshot.waitState === "resolved") {
+          return (
+            <div className="space-y-1">
+              <SlaWaitBadge compact snapshot={row.slaSnapshot} />
+              <SlaOutcomeBadge snapshot={row.slaSnapshot} />
+            </div>
+          );
+        }
         const urgent = pickMostUrgentMetric(row.slaSnapshot, Date.now());
         return (
           <div className="space-y-1">

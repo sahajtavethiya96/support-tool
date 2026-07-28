@@ -5,16 +5,28 @@ import {
   formatDuration,
   getLiveElapsedSeconds,
   getMetricStatus,
+  getSlaOutcome,
   type MetricStatus,
   type SlaMetricSnapshot,
+  type SlaOutcome,
   type SlaSnapshot,
 } from "@/lib/sla";
 import { cn } from "@/lib/utils";
 
 const STATUS_CLASSES: Record<MetricStatus, string> = {
-  met: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  // "met" only ever applies to a finished target, so it's history, not a
+  // signal — muted, so a list of closed tickets doesn't read as a wall of
+  // urgent green and the still-running/breached SLAs are the ones that pop.
+  met: "bg-muted text-muted-foreground border-border",
   on_track: "bg-emerald-50 text-emerald-700 border-emerald-200",
   warning: "bg-amber-100 text-amber-700 border-amber-200",
+  breached: "bg-red-50 text-red-700 border-red-200",
+};
+
+const OUTCOME_CLASSES: Record<SlaOutcome, string> = {
+  met: "bg-muted text-muted-foreground border-border",
+  // A breach stays red after closing — it's the permanent record the team
+  // reports on, not a transient alert.
   breached: "bg-red-50 text-red-700 border-red-200",
 };
 
@@ -52,12 +64,22 @@ export function SlaWaitBadge({
   const nowMs = useNowMs() ?? new Date(snapshot.createdAt).getTime();
   const openForSeconds = secondsSince(snapshot.createdAt, nowMs);
 
+  // Once resolved there is nothing left to count — report the total time the
+  // ticket was alive instead of an "open for" figure that climbs forever.
+  if (snapshot.waitState === "resolved") {
+    return (
+      <div className={cn("text-xs text-muted-foreground", className)}>
+        {snapshot.resolvedInSeconds === null
+          ? "Resolved"
+          : `Resolved in ${formatDuration(snapshot.resolvedInSeconds)}`}
+      </div>
+    );
+  }
+
   const waitLabel =
-    snapshot.waitState === "resolved"
-      ? "Resolved"
-      : snapshot.waitState === "waiting_for_agent"
-        ? "Waiting for agent"
-        : "Waiting for customer";
+    snapshot.waitState === "waiting_for_agent"
+      ? "Waiting for agent"
+      : "Waiting for customer";
   const waitDuration = snapshot.waitingSince
     ? formatDuration(secondsSince(snapshot.waitingSince, nowMs))
     : null;
@@ -88,15 +110,20 @@ export function SlaMetricBadge({ metric, className }: SlaMetricBadgeProps) {
   const status = getMetricStatus(metric, nowMs);
   const remainingSeconds = metric.targetSeconds - elapsedSeconds;
 
+  const finished = !(metric.live || metric.paused);
+
   let statusText: string;
   if (status === "met") {
     statusText = `met in ${formatDuration(elapsedSeconds)}`;
-  } else if (status === "breached" && !metric.live) {
+  } else if (status === "breached" && finished) {
     statusText = `breached (took ${formatDuration(elapsedSeconds)})`;
   } else if (remainingSeconds >= 0) {
     statusText = `${formatDuration(remainingSeconds)} left`;
   } else {
     statusText = `overdue by ${formatDuration(-remainingSeconds)}`;
+  }
+  if (metric.paused) {
+    statusText = `paused · ${statusText}`;
   }
 
   return (
@@ -108,6 +135,49 @@ export function SlaMetricBadge({ metric, className }: SlaMetricBadgeProps) {
       )}
     >
       {metric.label}: {statusText}
+    </span>
+  );
+}
+
+interface SlaOutcomeBadgeProps {
+  snapshot: SlaSnapshot;
+  className?: string;
+}
+
+/**
+ * The final verdict pill for a closed ticket — what the ticket list shows in
+ * place of a countdown that has nothing left to count. Renders nothing while
+ * the ticket is open, or when no SLA policy applies. Hovering gives the
+ * per-target breakdown behind the verdict.
+ */
+export function SlaOutcomeBadge({ snapshot, className }: SlaOutcomeBadgeProps) {
+  const outcome = getSlaOutcome(snapshot);
+  if (!outcome) {
+    return null;
+  }
+
+  const detail = [snapshot.firstResponse, snapshot.resolution]
+    .filter((m): m is SlaMetricSnapshot => m !== null)
+    .map(
+      (m) =>
+        `${m.label}: ${
+          m.frozen === "breached"
+            ? `breached (took ${formatDuration(m.elapsedSeconds)})`
+            : `met in ${formatDuration(m.elapsedSeconds)}`
+        }`
+    )
+    .join(" · ");
+
+  return (
+    <span
+      className={cn(
+        "inline-block max-w-full rounded border px-2 py-0.5 text-xs font-medium",
+        OUTCOME_CLASSES[outcome],
+        className
+      )}
+      title={detail}
+    >
+      {outcome === "breached" ? "SLA breached" : "SLA met"}
     </span>
   );
 }

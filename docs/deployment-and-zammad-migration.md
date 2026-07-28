@@ -176,7 +176,9 @@ docker compose exec \
 
 Preserves: subject, opening message, full conversation thread, attachments
 (bytes copied), customer name/email, original timestamps, open/closed
-status, priority, internal-note flags, awaiting-reply state, and tags.
+status, priority, internal-note flags, awaiting-reply state, tags, and the
+assignee (Zammad's ticket owner, matched to a Support Tool user by email —
+which is why step 7.2 runs first).
 Does **not** preserve Zammad's original ticket number (Support Tool assigns
 its own; the original is recorded in a `zammad_migrated` activity row).
 
@@ -204,12 +206,24 @@ printed at the end for a failed count and pointer to the checkpoint file).
 
 ### 7.4 Order matters, but there's a safety net
 
-Run `migrate:zammad:users` **before** `migrate:zammad` — replies then link
-directly to the right agent account as they're written. If you ran them out
-of order (or migrated tickets before any users existed), just re-run
-`migrate:zammad:users` afterward — it always re-sweeps already-migrated
-comments/attachments and links any still-unlinked ones by matching author
-name.
+Run `migrate:zammad:users` **before** `migrate:zammad` — replies and the
+ticket assignee then link directly to the right agent account as they're
+written. If you ran them out of order (or migrated tickets before any users
+existed), just re-run `migrate:zammad:users` afterward — it always re-sweeps
+already-migrated data and links what's still unlinked:
+
+- **comments/attachments** → by matching the author's display name;
+- **the assignee** of every migrated ticket that is still unassigned → from
+  the Zammad owner recorded on its `zammad_migrated` activity row, or by
+  re-reading the ticket from Zammad for imports that predate that field
+  (so `ZAMMAD_BASE_URL` / `ZAMMAD_API_TOKEN` still need to be valid).
+
+**Migrated tickets showing as "Unassigned" in the tickets list?** That's this
+case — the agents didn't have accounts yet when the tickets were imported.
+Re-run `migrate:zammad:users` and the owners are filled in (dry-run it first
+to preview the counts). Owners it can't link are listed at the end of the
+run — usually people who no longer hold an agent/admin role in Zammad; add
+them under Admin → Users and run it once more.
 
 ---
 

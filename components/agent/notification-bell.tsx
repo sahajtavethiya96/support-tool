@@ -56,6 +56,14 @@ export function NotificationBell({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" });
+      if (res.status === 401 || res.status === 403) {
+        // The session died while this tab sat open. This poll is usually the
+        // first thing to notice, so send them to /login now rather than leaving
+        // a signed-out shell on screen until they click something. A full load
+        // (not router.push) so the whole tree is rebuilt without a session.
+        window.location.href = "/login";
+        return;
+      }
       if (!res.ok) {
         return;
       }

@@ -17,14 +17,24 @@
  *      Zammad user id) — so this is a best-effort name match, not a wired
  *      Zammad-id join. Two different Zammad staff sharing a display name
  *      would misattribute; fine for a small team, logged either way.
+ *   4. Backfills `tickets.assigned_agent_id` on every migrated ticket that is
+ *      still unassigned — the case that makes migrated tickets show up as
+ *      "Unassigned" in the tickets list even though they had an owner in
+ *      Zammad (migrate-zammad.ts can only set it if the agent's account
+ *      already existed when the ticket was imported). Unlike (3) this is an
+ *      exact match on the Zammad owner, not a display-name guess: newer
+ *      migrations record the owner's email on the ticket's `zammad_migrated`
+ *      activity row, and for tickets imported before that, the owner is
+ *      re-read from Zammad by the ticket id stored on the same row.
  *
  * SECURITY NOTE: every created account shares MIGRATION_USER_PASSWORD
  * (default below). Tell the team to change it after first login — this
  * script does not email anyone or force a reset.
  *
  * IDEMPOTENT: safe to re-run — users are matched by email (skipped if they
- * already exist), and the backfill only ever touches rows where author_id /
- * uploaded_by_id is still null.
+ * already exist), and the backfills only ever touch rows where author_id /
+ * uploaded_by_id / assigned_agent_id is still null (so a ticket reassigned by
+ * hand since the import is never clobbered).
  *
  * Required env: ZAMMAD_BASE_URL, ZAMMAD_API_TOKEN  (+ the app's own DATABASE_URL etc.)
  * Optional env:
@@ -33,9 +43,15 @@
  *   MIGRATION_DRY_RUN         "1" → read + log only, write nothing
  */
 
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { AGENT_ROLE } from "@/config/platform";
-import { ticketAttachments, ticketComments, user } from "@/db/schema";
+import {
+  ticketActivity,
+  ticketAttachments,
+  ticketComments,
+  tickets,
+  user,
+} from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { db, dbClient } from "@/lib/db";
 
@@ -121,6 +137,56 @@ async function resolveStaffRoleIds(): Promise<Set<number>> {
     console.warn(`  ! could not fetch Zammad roles: ${(err as Error).message}`);
   }
   return new Set([1, 2]);
+}
+
+// Support Tool user id for an email, or null if nobody here has it. lower() on
+// both sides — Zammad and Better Auth don't agree on email case, and a
+// case-mismatched address is exactly how an assignee goes missing.
+const localUserIdByEmail = new Map<string, string | null>();
+async function resolveLocalUserIdByEmail(
+  email: string
+): Promise<string | null> {
+  const key = email.trim().toLowerCase();
+  if (!key) {
+    return null;
+  }
+  const cached = localUserIdByEmail.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const [row] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(sql`lower(${user.email}) = ${key}`)
+    .limit(1);
+  const id = row?.id ?? null;
+  localUserIdByEmail.set(key, id);
+  return id;
+}
+
+// Owner email of a Zammad ticket — only needed for tickets migrated before
+// migrate-zammad.ts started recording the owner locally. "" = no owner (or no
+// email on the owner). Owner lookups are cached, so this is one GET per ticket.
+const emailByZammadUserId = new Map<number, string>();
+async function fetchZammadOwnerEmail(
+  zammadTicketId: string | number
+): Promise<string> {
+  const zTicket = await zammadGet<{ owner_id?: number }>(
+    `/tickets/${zammadTicketId}`
+  );
+  // Stock Zammad reserves owner id 1 for the "-" placeholder (= unassigned).
+  const ownerId = zTicket.owner_id ?? 0;
+  if (ownerId <= 1) {
+    return "";
+  }
+  const cached = emailByZammadUserId.get(ownerId);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const owner = await zammadGet<ZUser>(`/users/${ownerId}`);
+  const email = (owner.email ?? "").trim().toLowerCase();
+  emailByZammadUserId.set(ownerId, email);
+  return email;
 }
 
 async function* iterateZammadUsers(): AsyncGenerator<ZUser> {
@@ -296,6 +362,128 @@ async function main() {
     }
   }
 
+  // ── Backfill: assignee on migrated tickets ─────────────────────────────────
+  // A migrated ticket that still has no assignee either had none in Zammad, or
+  // — the common case — was imported before its owner had an account here, so
+  // migrate-zammad.ts had nothing to point assignedAgentId at and the tickets
+  // list shows it as "Unassigned". Resolve the owner (recorded on the ticket's
+  // `zammad_migrated` activity row; re-read from Zammad for older imports) and
+  // link it. updatedAt is deliberately NOT touched: the list sorts by it, and
+  // this repair isn't ticket activity.
+  const unassignedMigrated = await db
+    .select({
+      ticketId: ticketActivity.ticketId,
+      metadata: ticketActivity.metadata,
+    })
+    .from(ticketActivity)
+    .innerJoin(tickets, eq(tickets.id, ticketActivity.ticketId))
+    .where(
+      and(
+        eq(ticketActivity.action, "zammad_migrated"),
+        isNull(tickets.assignedAgentId)
+      )
+    );
+
+  const pendingByOwnerEmail = new Map<
+    string,
+    { userId: string; ticketIds: string[] }
+  >();
+  const ownersWithoutAccount = new Set<string>();
+  let ownerlessInZammad = 0;
+  let ownerLookupFailed = 0;
+
+  if (unassignedMigrated.length > 0) {
+    console.log(
+      `\n  Checking ${unassignedMigrated.length} unassigned migrated ticket(s) for a Zammad owner…`
+    );
+  }
+
+  // A dry run creates nobody, so seed the lookup with the accounts a real run
+  // WOULD have created — otherwise the preview reports all of their tickets as
+  // "owner has no account" and understates what the real run links. The
+  // placeholder id never reaches the DB: the UPDATE below is skipped in dry runs.
+  if (DRY_RUN) {
+    for (const s of staff) {
+      localUserIdByEmail.set(s.email, s.userId ?? "(dry-run)");
+    }
+  }
+
+  for (const row of unassignedMigrated) {
+    const meta = (row.metadata ?? {}) as {
+      zammadOwnerEmail?: string | null;
+      zammadOwnerId?: number | null;
+      zammadTicketId?: string | number;
+    };
+    let ownerEmail = (meta.zammadOwnerEmail ?? "").trim().toLowerCase();
+    // The owner keys are written for every ticket migrated since this backfill
+    // existed (null = no owner in Zammad), so their presence means the answer
+    // is already local — only older imports need to ask Zammad.
+    const ownerRecordedLocally = "zammadOwnerId" in meta;
+
+    if (!(ownerEmail || ownerRecordedLocally) && meta.zammadTicketId != null) {
+      try {
+        ownerEmail = await fetchZammadOwnerEmail(meta.zammadTicketId);
+      } catch (err) {
+        // One unreadable ticket (deleted in Zammad, token scope, network)
+        // shouldn't abort the sweep — the rest still get linked.
+        ownerLookupFailed += 1;
+        console.warn(
+          `  ! could not read the owner of Zammad ticket ${meta.zammadTicketId}: ${(err as Error).message}`
+        );
+        continue;
+      }
+    }
+
+    if (!ownerEmail) {
+      ownerlessInZammad += 1; // genuinely unassigned in Zammad too — leave it
+      continue;
+    }
+
+    const localUserId = await resolveLocalUserIdByEmail(ownerEmail);
+    if (!localUserId) {
+      ownersWithoutAccount.add(ownerEmail);
+      continue;
+    }
+
+    const entry = pendingByOwnerEmail.get(ownerEmail);
+    if (entry) {
+      entry.ticketIds.push(row.ticketId);
+    } else {
+      pendingByOwnerEmail.set(ownerEmail, {
+        userId: localUserId,
+        ticketIds: [row.ticketId],
+      });
+    }
+  }
+
+  let ticketsAssigned = 0;
+  for (const [ownerEmail, { userId, ticketIds }] of pendingByOwnerEmail) {
+    ticketsAssigned += ticketIds.length;
+    if (DRY_RUN) {
+      console.log(
+        `  [dry-run] would assign ${ticketIds.length} ticket(s) to <${ownerEmail}>`
+      );
+      continue;
+    }
+    // Chunked so a big migration can't blow past Postgres's bind-parameter
+    // limit; the isNull guard keeps a concurrent manual assignment from being
+    // overwritten between the SELECT above and this UPDATE.
+    for (let i = 0; i < ticketIds.length; i += 500) {
+      await db
+        .update(tickets)
+        .set({ assignedAgentId: userId })
+        .where(
+          and(
+            inArray(tickets.id, ticketIds.slice(i, i + 500)),
+            isNull(tickets.assignedAgentId)
+          )
+        );
+    }
+    console.log(
+      `  ↳ <${ownerEmail}>: assigned ${ticketIds.length} migrated ticket(s)`
+    );
+  }
+
   console.log("\n──────── Summary ────────");
   console.log(`  Zammad staff seen:        ${seen}`);
   console.log(`  users created:            ${created}`);
@@ -303,6 +491,26 @@ async function main() {
   console.log(`  skipped (no email):       ${skippedNoEmail}`);
   console.log(`  comments connected:       ${commentsConnected}`);
   console.log(`  attachments connected:    ${attachmentsConnected}`);
+  console.log(`  ticket assignees linked:  ${ticketsAssigned}`);
+  if (ownerlessInZammad > 0) {
+    console.log(
+      `  (${ownerlessInZammad} migrated ticket(s) had no owner in Zammad either — left unassigned)`
+    );
+  }
+  if (ownersWithoutAccount.size > 0) {
+    console.log(
+      `\n  ${ownersWithoutAccount.size} Zammad ticket owner(s) still have no Support Tool account, ` +
+        "so their tickets stay unassigned:\n" +
+        [...ownersWithoutAccount].map((e) => `    - ${e}`).join("\n") +
+        "\n  (usually staff who lost their Zammad agent/admin role, or were deleted — " +
+        "add them under Admin → Users and re-run this script to link their tickets.)"
+    );
+  }
+  if (ownerLookupFailed > 0) {
+    console.log(
+      `\n  ${ownerLookupFailed} ticket(s) could not be checked against Zammad (see warnings above) — re-run to retry.`
+    );
+  }
   if (!DRY_RUN && created > 0) {
     console.log(
       "\n  Every created account shares the password set in MIGRATION_USER_PASSWORD " +

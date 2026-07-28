@@ -317,15 +317,16 @@ Two one-off, idempotent scripts pull historical data over from an existing Zamma
 instance — safe to re-run, already-migrated data is never duplicated:
 
 ```bash
-# 1) Agents/admins first, so replies link to a real account by email
+# 1) Agents/admins first, so replies and assignees link to a real account by email
 ZAMMAD_BASE_URL=... ZAMMAD_API_TOKEN=... pnpm migrate:zammad:users
 
-# 2) Tickets, comments, attachments, and tags
+# 2) Tickets, comments, attachments, tags, and each ticket's assignee
 ZAMMAD_BASE_URL=... ZAMMAD_API_TOKEN=... pnpm migrate:zammad
 ```
 
 Run `migrate:zammad:users` before `migrate:zammad` for the most complete author
-linking (running it after still works — it re-sweeps and backfills). Both scripts
+and assignee linking (running it after still works — it re-sweeps and backfills
+both, which is the fix if migrated tickets show as Unassigned). Both scripts
 support a `MIGRATION_DRY_RUN=1` preview and a `MIGRATION_LIMIT` to migrate in batches.
 See [docs/commands.md](docs/commands.md) and [docs/deployment-and-zammad-migration.md](docs/deployment-and-zammad-migration.md)
 for the full runbook.

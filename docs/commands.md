@@ -106,15 +106,17 @@ Each script's own header comment has the full details.
 ZAMMAD_BASE_URL=... ZAMMAD_API_TOKEN=... pnpm migrate:zammad:users
 
 # 2) Tickets, comments, attachments, tags — see scripts/migrate-zammad.ts.
-#    Links each reply's author_id/uploaded_by_id to the user created in step 1
-#    (matched by email) as it migrates.
+#    Links each reply's author_id/uploaded_by_id AND the ticket's assignee
+#    (Zammad's owner) to the user created in step 1, matched by email.
 ZAMMAD_BASE_URL=... ZAMMAD_API_TOKEN=... pnpm migrate:zammad
 ```
 
 Ran it in the other order, or migrated tickets before any users existed? Re-run
-`migrate:zammad:users` afterward — it always re-sweeps already-migrated
-comments/attachments and connects any still-unlinked ones by matching author name,
-so nothing is left behind.
+`migrate:zammad:users` afterward — it always re-sweeps already-migrated data and
+connects what's still unlinked: comments/attachments by author name, and the
+**assignee** of every still-unassigned migrated ticket from its recorded Zammad
+owner (re-read from Zammad for tickets imported before that was stored). This is
+the fix if migrated tickets show up as **Unassigned** in the tickets list.
 
 Both accept `MIGRATION_DRY_RUN=1` to preview without writing. The user-migration
 script's shared default password is `debutify@123456` unless overridden via
