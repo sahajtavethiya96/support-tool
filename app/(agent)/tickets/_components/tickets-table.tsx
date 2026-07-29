@@ -131,8 +131,14 @@ export function TicketsTable({
     router.push(`/tickets?${params.toString()}`);
   }
 
-  const allSelected = rows.length > 0 && selected.size === rows.length;
-  const someSelected = selected.size > 0;
+  /** Selection survives bulk updates and `router.refresh()`, but a ticket can
+   * drop out of the current result set (a status change that no longer matches
+   * the active filter, a page change). Derive the effective selection from the
+   * rows actually on screen so counts and bulk payloads never include ghosts. */
+  const selectedIds = rows.filter((r) => selected.has(r.id)).map((r) => r.id);
+  const selectedCount = selectedIds.length;
+  const allSelected = rows.length > 0 && selectedCount === rows.length;
+  const someSelected = selectedCount > 0;
 
   function toggleAll() {
     setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)));
@@ -156,7 +162,7 @@ export function TicketsTable({
       const res = await fetch("/api/tickets/bulk", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: Array.from(selected), ...body }),
+        body: JSON.stringify({ ids: selectedIds, ...body }),
       });
       const data = (await res.json().catch(() => null)) as {
         error?: string;
@@ -166,9 +172,10 @@ export function TicketsTable({
         return;
       }
       toast.success(
-        `Updated ${selected.size} ticket${selected.size === 1 ? "" : "s"}.`
+        `Updated ${selectedCount} ticket${selectedCount === 1 ? "" : "s"}.`
       );
-      setSelected(new Set());
+      // Keep the selection so several bulk actions can be chained on the same
+      // tickets — only a delete clears it.
       router.refresh();
     } catch {
       toast.error("Network error.");
@@ -183,7 +190,7 @@ export function TicketsTable({
       const res = await fetch("/api/tickets/bulk", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: Array.from(selected) }),
+        body: JSON.stringify({ ids: selectedIds }),
       });
       const data = (await res.json().catch(() => null)) as {
         error?: string;
@@ -193,7 +200,7 @@ export function TicketsTable({
         return;
       }
       toast.success(
-        `Deleted ${selected.size} ticket${selected.size === 1 ? "" : "s"}.`
+        `Deleted ${selectedCount} ticket${selectedCount === 1 ? "" : "s"}.`
       );
       setSelected(new Set());
       setDeleteOpen(false);
@@ -211,7 +218,7 @@ export function TicketsTable({
       {isAdmin && someSelected && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5">
           <span className="text-sm font-medium text-foreground">
-            {selected.size} selected
+            {selectedCount} selected
           </span>
           <button
             className="text-xs text-muted-foreground hover:text-foreground"
@@ -379,7 +386,7 @@ export function TicketsTable({
               />
             </div>
             <DialogTitle className="text-center">
-              Delete {selected.size} ticket{selected.size === 1 ? "" : "s"}?
+              Delete {selectedCount} ticket{selectedCount === 1 ? "" : "s"}?
             </DialogTitle>
             <DialogDescription className="text-center">
               This will permanently delete the selected tickets and their
