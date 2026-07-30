@@ -10,7 +10,7 @@ import { requireAdmin } from "@/lib/authz";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveLogoUrl,
+  resolveDisplayLogoUrl,
 } from "@/lib/settings";
 import { isSidebarCollapsed, SIDEBAR_COOKIE } from "@/lib/sidebar";
 
@@ -45,7 +45,7 @@ export default async function AdminLayout({
           <AgentSidebar
             brandName={resolveBrandName(settings.brandName)}
             defaultCollapsed={sidebarCollapsed}
-            logoUrl={resolveLogoUrl(settings.logoKey)}
+            logoUrl={resolveDisplayLogoUrl(settings)}
             userEmail={session.email}
             userName={session.name ?? session.email}
             userRole="admin"

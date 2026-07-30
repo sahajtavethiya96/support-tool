@@ -19,15 +19,17 @@ import { ThemeProvider, useTheme } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PRODUCT_NAME } from "@/config/platform";
+import { DEFAULT_THEME, PRODUCT_NAME } from "@/config/platform";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Order and labels mirror the admin appearance page — see THEME_OPTIONS in
+// app/(admin)/admin/appearance/_components/appearance-settings-form.tsx.
 const THEME_OPTIONS = [
-  { id: "default", name: "Default", color: "#384959" },
   { id: "ocean", name: "Ocean", color: "#1A4A5E" },
+  { id: "default", name: "Classic", color: "#384959" },
   { id: "forest", name: "Forest", color: "#1E4D35" },
   { id: "sunset", name: "Sunset", color: "#5E2D1A" },
   { id: "indigo", name: "Indigo", color: "#2D1E5E" },
@@ -46,7 +48,7 @@ export function SetupWizard() {
   // The wizard renders its own ThemeProvider so the appearance step is a live
   // preview — the whole card recolors as you pick a theme / light-dark mode.
   return (
-    <ThemeProvider initialAppearanceMode="light" initialTheme="default">
+    <ThemeProvider initialAppearanceMode="light" initialTheme={DEFAULT_THEME}>
       <WizardInner />
     </ThemeProvider>
   );
@@ -116,8 +118,8 @@ function WizardInner() {
       // Persist the chosen theme locally so the dashboard renders it instantly,
       // before the server settings round-trip.
       try {
-        localStorage.setItem("support_tool_theme", currentTheme);
-        localStorage.setItem("support_tool_appearance", appearanceMode);
+        localStorage.setItem("docket_theme", currentTheme);
+        localStorage.setItem("docket_appearance", appearanceMode);
       } catch {
         // localStorage may be unavailable (private mode) — non-fatal.
       }

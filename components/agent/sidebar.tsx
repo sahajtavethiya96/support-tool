@@ -28,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ADMIN_ROLE } from "@/config/platform";
+import { ADMIN_ROLE, LOGO_MARK_PATH, LOGO_PATH } from "@/config/platform";
 import { SIDEBAR_COOKIE, SIDEBAR_COOKIE_MAX_AGE } from "@/lib/sidebar";
 import { cn, getInitials } from "@/lib/utils";
 import { SignOutButton } from "./sign-out-button";
@@ -185,7 +185,13 @@ export function AgentSidebar({
                 "h-7 object-contain",
                 collapsed ? "w-7" : "w-auto max-w-40"
               )}
-              logoUrl={logoUrl}
+              logoUrl={
+                // The bundled default is a wide wordmark — object-contain would
+                // letterbox it to a few illegible pixels in the 28px collapsed
+                // rail, so swap in its square mark. An uploaded logo has no
+                // square variant, so it keeps scaling down as before.
+                collapsed && logoUrl === LOGO_PATH ? LOGO_MARK_PATH : logoUrl
+              }
               name={brandName}
               textClassName={cn(
                 "font-semibold text-sidebar-accent-foreground text-sm truncate",

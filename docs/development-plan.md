@@ -10,14 +10,14 @@ Work through phases in order. Do not start a phase until the previous phase is c
 
 **Goal:** Clean up the KROVA scaffold and set up the project conventions for the support tool.
 
-- [ ] Rename project in `package.json` from `krova-scaffold` to `support-tool`
+- [ ] Rename project in `package.json` from `krova-scaffold` to `docket`
 - [ ] Update `config/platform.ts` with product name and branding
 - [ ] Set up roles in Better Auth: extend `user.role` to support `agent` | `admin` | `null`
 - [ ] Configure Google OAuth (optional, environment-gated like Kanbanica)
 - [ ] Create route groups: `(customer)/`, `(agent)/`, `(admin)/`
 - [ ] Implement route group layouts with role-based guards (middleware)
 - [ ] Port/adapt login page UI from Kanbanica (magic link + Google OAuth button)
-- [ ] Update `docs/commands.md` with support-tool-specific commands
+- [ ] Update `docs/commands.md` with docket-specific commands
 - [ ] Set up `lib/storage.ts` with files-sdk adapter (local fs in dev)
 - [ ] Create `/api/files/[...key]/route.ts` to serve uploaded files
 

@@ -4,7 +4,7 @@ import { getVerifiedSession } from "@/lib/authz";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveLogoUrl,
+  resolveDisplayLogoUrl,
 } from "@/lib/settings";
 import { isSetupComplete } from "@/lib/setup";
 
@@ -42,7 +42,7 @@ export default async function LoginPage() {
     <AuthForm
       brandName={resolveBrandName(settings.brandName)}
       googleEnabled={googleConfigured && settings.googleLoginEnabled}
-      logoUrl={resolveLogoUrl(settings.logoKey)}
+      logoUrl={resolveDisplayLogoUrl(settings)}
       magicLinkEnabled={settings.magicLinkEnabled}
       passwordLoginEnabled={settings.passwordLoginEnabled}
     />

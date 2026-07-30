@@ -13,9 +13,12 @@ interface ThemeOption {
   color: string;
 }
 
+// Ocean leads because it's DEFAULT_THEME. The first preset keeps the id
+// "default" so rows already storing it still resolve, but it's labelled
+// "Classic" — calling a non-default preset "Default" would just mislead.
 const THEME_OPTIONS: ThemeOption[] = [
-  { id: "default", name: "Default",  color: "#384959" },
   { id: "ocean",   name: "Ocean",    color: "#1A4A5E" },
+  { id: "default", name: "Classic",  color: "#384959" },
   { id: "forest",  name: "Forest",   color: "#1E4D35" },
   { id: "sunset",  name: "Sunset",   color: "#5E2D1A" },
   { id: "indigo",  name: "Indigo",   color: "#2D1E5E" },

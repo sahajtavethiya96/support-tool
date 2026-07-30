@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { DEFAULT_THEME } from "@/config/platform";
 import { platformSettings } from "@/db/schema/settings";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
@@ -35,7 +36,7 @@ export async function GET(_request: NextRequest) {
     .limit(1);
 
   return NextResponse.json({
-    theme: row?.theme ?? "default",
+    theme: row?.theme ?? DEFAULT_THEME,
     appearanceMode: row?.appearanceMode ?? "auto",
     passwordLoginEnabled: row?.passwordLoginEnabled ?? true,
     magicLinkEnabled: row?.magicLinkEnabled ?? false,
@@ -69,7 +70,7 @@ export async function PATCH(request: NextRequest) {
     .where(eq(platformSettings.id, "default"))
     .limit(1);
 
-  const theme = body.theme ?? existing?.theme ?? "default";
+  const theme = body.theme ?? existing?.theme ?? DEFAULT_THEME;
   const appearanceMode =
     body.appearanceMode ?? existing?.appearanceMode ?? "auto";
   const passwordLoginEnabled =

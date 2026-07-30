@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { DEFAULT_THEME } from "@/config/platform";
 import { platformSettings } from "@/db/schema/settings";
 import { AdminCreationError, createAdminUser } from "@/lib/bootstrap-admin";
 import { db } from "@/lib/db";
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
   }
 
   const theme =
-    body.theme && VALID_THEMES.has(body.theme) ? body.theme : "default";
+    body.theme && VALID_THEMES.has(body.theme) ? body.theme : DEFAULT_THEME;
   const appearanceMode =
     body.appearanceMode && VALID_APPEARANCES.has(body.appearanceMode)
       ? body.appearanceMode

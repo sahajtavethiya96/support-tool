@@ -1,12 +1,12 @@
-# PROJECT_REVIEW.md — Support Tool
+# PROJECT_REVIEW.md — Docket
 
-> **Scope:** Static analysis of the `main` branch of `Support-tool` as of 2026-07-14 (commit `4729954 fix bugs`, plus uncommitted UI-polish edits in the working tree). No files other than this document were created or modified. All findings are based on the current codebase; anything absent is explicitly marked **Not Implemented**.
+> **Scope:** Static analysis of the `main` branch of `Docket` as of 2026-07-14 (commit `4729954 fix bugs`, plus uncommitted UI-polish edits in the working tree). No files other than this document were created or modified. All findings are based on the current codebase; anything absent is explicitly marked **Not Implemented**.
 
 ---
 
 ## 1. Executive Summary
 
-**Project purpose.** Support Tool is an open-source, **self-hosted customer support ticketing system** (Freshdesk/Crisp-inspired). Teams deploy it via Docker to receive, triage, and answer customer support tickets.
+**Project purpose.** Docket is an open-source, **self-hosted customer support ticketing system** (Freshdesk/Crisp-inspired). Teams deploy it via Docker to receive, triage, and answer customer support tickets.
 
 **Primary features.**
 - Anonymous customer portal: submit tickets, view/reply/close/reopen via secure emailed token links (no customer accounts).
@@ -39,7 +39,7 @@
 ## 2. Project Structure
 
 ```
-Support-tool/
+Docket/
 ├── app/
 │   ├── (auth)/            # Agent/admin login, forgot/reset password (unauthenticated layout)
 │   ├── (customer)/        # Customer portal: /submit, /ticket/[id], /my-tickets (token-gated, light-only)
@@ -157,7 +157,7 @@ flowchart LR
   C --> PG1 & API
   A --> P --> PG2
   A --> API
-  I -->|Bearer stk_live_...| API
+  I -->|Bearer dk_live_...| API
   API --> DB
   PG1 & PG2 --> DB
   API --> FS
@@ -197,7 +197,7 @@ sequenceDiagram
 - **Central gate:** `proxy.ts` matcher covers `/dashboard`, `/tickets`, `/admin`, `/canned-responses`, `/api/admin`, `/api/stats`, `/api/agents`, `/api/users`, `/api/account`, `/api/notifications`, `/api/canned-responses`. `/admin/*` + `/api/admin/*` require `admin`; the rest require `agent|admin`.
 - **Flat agent tier:** any agent can view/edit/assign **any** ticket (single-tenant by design; see §14 A3). Ticket **delete** and **bulk ops** are admin-only.
 - **Customers:** per-ticket `customerToken` (cuid2, non-expiring) in the URL; "My Tickets" uses a 7-day HMAC token.
-- **Integrations:** `Authorization: Bearer stk_live_…`; SHA-256 hash lookup; soft revoke.
+- **Integrations:** `Authorization: Bearer dk_live_…`; SHA-256 hash lookup; soft revoke.
 
 ### File upload flow
 `POST /api/tickets` or `POST /api/tickets/[id]/comments` (multipart) → MIME allow-list (jpeg/png/pdf/zip/txt), ≤10 MB/file, ≤5 files → stored via `lib/storage.ts` at key `tickets/{ticketId}/{cuid2}.{ext}` (local `uploads/` in dev; S3-compatible in prod) → DB row in `ticket_attachments` stores the **key**, never a URL → served by `GET /api/files/[...key]` (**currently unauthenticated — see §14 A4**). Storage write is rolled back if the DB insert fails.
@@ -363,7 +363,7 @@ Cross-cutting: **all** failures return `{ error: string }` with proper status co
 | `/api/admin/api-keys/{openapi,postman}` | GET | admin | spec/collection downloads |
 | `/api/users[/[id]]` | GET/POST/PATCH/DELETE | admin | invite emails setup link; last-admin protection; ban revokes sessions |
 
-### Public API v1 (Bearer `stk_live_…`)
+### Public API v1 (Bearer `dk_live_…`)
 
 | Route | Methods | Description | Limits |
 |---|---|---|---|
@@ -529,7 +529,7 @@ Not found: SQL injection, XSS sinks, SSRF, command injection, secret exposure, s
 - **Hosting platform:** self-hosted by design; **no vercel.json / Railway / Render / Fly manifests** (one-click deploy explicitly deferred in `docs/plans/`).
 - **Build:** multi-stage Dockerfile with placeholder env for build-time validation; `NEXT_PUBLIC_*` baked via build args (documented pitfall). Runtime image copies full source because the worker runs via `tsx` and migrations run in-container — larger image than a standalone build.
 - **CI/CD:** **Not Implemented.**
-- **Rollback strategy:** **Not Implemented** — images aren't version-tagged (`support-tool:latest` only), and there is no migration-rollback story.
+- **Rollback strategy:** **Not Implemented** — images aren't version-tagged (`docket:latest` only), and there is no migration-rollback story.
 
 **Improvements:** add GitHub Actions (lint, typecheck, build, `pnpm audit`, image publish with version tags) → add `/api/health` + container healthchecks → use Next `output: "standalone"` and precompile the worker to shrink the runtime image. Backup/restore is now documented (`docs/backup-and-restore.md`); still no automated/scheduled backup job shipped out of the box.
 

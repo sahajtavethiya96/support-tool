@@ -23,11 +23,11 @@ is missing `license`, `repository`, `description`, `author`, `keywords`.
 
 ```json
 {
-  "name": "support-tool",
+  "name": "docket",
   "version": "0.1.0",
   "description": "Open-source, self-hosted customer support ticketing system.",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/<org>/support-tool" },
+  "repository": { "type": "git", "url": "https://github.com/<org>/docket" },
   "keywords": ["support", "helpdesk", "ticketing", "self-hosted", "nextjs"]
 }
 ```
@@ -37,7 +37,7 @@ Remove `"private": true` once the repo is actually meant to be publishable
 
 ### 3. README's clone URL is a placeholder
 
-`github.com/your-org/support-tool` needs to point at the real repo once it
+`github.com/your-org/docket` needs to point at the real repo once it
 has a public home. Search the README for this placeholder and any other
 `your-org`/`yourco.com` stand-ins (e.g. the `NEXT_PUBLIC_APP_URL` example).
 

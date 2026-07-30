@@ -1,4 +1,4 @@
-# Contributing to Support Tool
+# Contributing to Docket
 
 Thanks for your interest in contributing! This is an open-source, self-hostable
 customer support ticketing system built with Next.js, Drizzle ORM, and Postgres.
@@ -9,7 +9,7 @@ customer support ticketing system built with Next.js, Drizzle ORM, and Postgres.
 
 ```bash
 git clone <your-fork-url>
-cd support-tool
+cd docket
 pnpm install
 cp .env.example .env          # fill in APP_SECRET (32+ chars) and NEXT_PUBLIC_APP_URL
 ```

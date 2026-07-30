@@ -2,7 +2,7 @@
 
 ## Overview
 
-Support Tool uses three roles. Customers are not users in the system — they are identified by email only and access tickets via tokens.
+Docket uses three roles. Customers are not users in the system — they are identified by email only and access tickets via tokens.
 
 ---
 

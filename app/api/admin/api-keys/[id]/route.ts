@@ -6,7 +6,7 @@ import { requireAdminFromRequest } from "@/lib/authz";
 
 // PATCH /api/admin/api-keys/:id — admin only. Partial update: only fields
 // present in the body are changed. `portalUrlTemplate: null` (or "") clears
-// the override, reverting to Support Tool's own customer portal links.
+// the override, reverting to Docket's own customer portal links.
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }

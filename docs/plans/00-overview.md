@@ -1,7 +1,7 @@
 # Next Iteration — Planning Overview
 
 This directory plans the next batch of work on top of the completed MVP
-(`docs/development-plan.md`, phases 1–10, all complete). Support Tool remains
+(`docs/development-plan.md`, phases 1–10, all complete). Docket remains
 **open-source and self-hosted** — a single team's own instance, not a
 multi-tenant SaaS. Every plan here is scoped with that in mind: no
 multi-tenancy, no billing/usage metering, no cross-org analytics.

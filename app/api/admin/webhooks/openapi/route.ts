@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(buildWebhooksOpenApiSpec(env.NEXT_PUBLIC_APP_URL), {
     headers: {
       "Content-Disposition":
-        'attachment; filename="support-tool-webhooks.openapi.json"',
+        'attachment; filename="docket-webhooks.openapi.json"',
     },
   });
 }

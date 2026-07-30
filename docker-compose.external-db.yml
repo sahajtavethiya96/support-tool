@@ -24,7 +24,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: docket:latest
     command: pnpm setup
     env_file: .env
     restart: "no"
@@ -36,7 +36,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: docket:latest
     command: pnpm start
     env_file: .env
     ports:
@@ -55,7 +55,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: docket:latest
     command: pnpm worker:start
     env_file: .env
     volumes:
@@ -72,4 +72,4 @@ volumes:
   # docker-compose.yml so switching between bundled/external Postgres keeps
   # the same uploads.
   uploads:
-    name: support_tool_uploads
+    name: docket_uploads

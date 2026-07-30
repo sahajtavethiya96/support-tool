@@ -1,4 +1,4 @@
-# Self-hosted Support Tool — bundled Postgres + app + background worker.
+# Self-hosted Docket — bundled Postgres + app + background worker.
 # This is the default, zero-config path:
 #
 #   1. cp .env.docker.example .env   (set APP_SECRET + NEXT_PUBLIC_APP_URL; optional SMTP)
@@ -22,11 +22,11 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: support
-      POSTGRES_DB: support_tool
+      POSTGRES_DB: docket
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d support_tool"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d docket"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -38,7 +38,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: docket:latest
     command: pnpm setup
     env_file: .env
     depends_on:
@@ -53,7 +53,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: docket:latest
     command: pnpm start
     env_file: .env
     expose:
@@ -74,7 +74,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: docket:latest
     command: pnpm worker:start
     env_file: .env
     volumes:
@@ -88,7 +88,7 @@ services:
 
 volumes:
   pgdata:
-    name: support_tool_pgdata
+    name: docket_pgdata
   # Pinned to a literal name (not just "uploads") on purpose: Docker Compose
   # namespaces unnamed volumes as "<compose-project-name>_<volume-name>". Some
   # deploy tools (observed with Dokploy) don't keep the compose project name
@@ -97,4 +97,4 @@ volumes:
   # invisible to the new container. Pinning the name guarantees every deploy
   # reattaches to the exact same volume regardless of project-name quirks.
   uploads:
-    name: support_tool_uploads
+    name: docket_uploads

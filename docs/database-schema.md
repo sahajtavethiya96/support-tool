@@ -156,7 +156,7 @@ api_keys
 ├── key_hash          text NOT NULL UNIQUE    ← sha256 of the full key; the raw key is never stored
 ├── created_by_id     text → user.id (SET NULL on delete), nullable
 ├── created_by_name   text NOT NULL
-├── portal_url_template text, nullable  ← e.g. "https://myapp.com/support/{{ticketId}}?token={{token}}"; tickets created through this key link here instead of Support Tool's own portal
+├── portal_url_template text, nullable  ← e.g. "https://myapp.com/support/{{ticketId}}?token={{token}}"; tickets created through this key link here instead of Docket's own portal
 ├── last_used_at      timestamp with time zone, nullable
 ├── revoked_at        timestamp with time zone, nullable   ← soft revoke, row is kept for audit history
 └── created_at        timestamp with time zone NOT NULL DEFAULT NOW()

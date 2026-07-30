@@ -1,6 +1,6 @@
 # Public API
 
-Support Tool exposes a small REST API so your own website's backend can
+Docket exposes a small REST API so your own website's backend can
 create tickets without sending customers through the customer portal form.
 
 > **Interactive docs & machine-readable contract.** Admins get an
@@ -28,7 +28,7 @@ you lose it, revoke it and create a new one.
 Send it as a bearer token on every request:
 
 ```
-Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx
+Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 A missing, invalid, or revoked key gets a `401`.
@@ -60,7 +60,7 @@ later. `categories`/`priorities`/`statuses` are pre-sorted in display order
 
 ```bash
 curl https://support.example.com/api/v1/config \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 **Response** — `200 OK`:
@@ -161,14 +161,14 @@ Create a ticket.
 > `descriptionFormat: "html"` and send whatever your own editor exports —
 > Quill, TipTap, TinyMCE, CKEditor, Lexical, Slate, all of them can export
 > HTML. We convert it server-side, safely: your HTML is parsed strictly
-> through Support Tool's own schema, so any tag or attribute it doesn't
+> through Docket's own schema, so any tag or attribute it doesn't
 > recognize (scripts, event handlers, unknown elements) is simply dropped,
 > never stored or trusted as-is. If your form is a plain textarea, just
 > send plain text — no conversion needed either way.
 
 ```bash
 curl -X POST https://support.example.com/api/v1/tickets \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Jane Doe",
@@ -185,7 +185,7 @@ curl -X POST https://support.example.com/api/v1/tickets \
 await fetch("https://support.example.com/api/v1/tickets", {
   method: "POST",
   headers: {
-    Authorization: "Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
+    Authorization: "Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
@@ -201,7 +201,7 @@ await fetch("https://support.example.com/api/v1/tickets", {
 await fetch("https://support.example.com/api/v1/tickets", {
   method: "POST",
   headers: {
-    Authorization: "Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
+    Authorization: "Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
@@ -235,7 +235,7 @@ admin-configurable, so don't hardcode it.
 > **Your own support page instead of ours.** If this API key has a
 > "Customer portal URL" configured (`/admin/api-keys`), `portalUrl` here —
 > and every later email link for this ticket (agent replies, closing) —
-> points at your own site instead of Support Tool's built-in `/ticket/:id`
+> points at your own site instead of Docket's built-in `/ticket/:id`
 > portal. No response shape change, just a different value.
 
 ## `GET /api/v1/tickets/:id`
@@ -245,7 +245,7 @@ site without redirecting to the portal.
 
 ```bash
 curl https://support.example.com/api/v1/tickets/cku1a2b3c4d5e6f \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 **Response** — `200 OK`:
@@ -281,7 +281,7 @@ every `url` field elsewhere in the API (on `GET /tickets/:id` and
 
 ```bash
 curl https://support.example.com/api/v1/tickets/cku1a2b3c4d5e6f/attachments/ckw3c4d5e6f7g8h \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
   -o screenshot.png
 ```
 
@@ -298,7 +298,7 @@ site, not just its status.
 
 ```bash
 curl https://support.example.com/api/v1/tickets/cku1a2b3c4d5e6f/comments \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 **Response** — `200 OK`:
@@ -351,7 +351,7 @@ which ticket is your job, not ours).
 
 ```bash
 curl -X POST https://support.example.com/api/v1/tickets/cku1a2b3c4d5e6f/comments \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
     "email": "jane@example.com",
@@ -386,7 +386,7 @@ Close or reopen a ticket on behalf of its customer — the same action the
 
 ```bash
 curl -X PATCH https://support.example.com/api/v1/tickets/cku1a2b3c4d5e6f/status \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{ "email": "jane@example.com", "action": "close" }'
 ```
@@ -418,7 +418,7 @@ on your own site.
 
 ```bash
 curl "https://support.example.com/api/v1/tickets?email=jane@example.com&page=1&per_page=50" \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 **Response** — `200 OK`:

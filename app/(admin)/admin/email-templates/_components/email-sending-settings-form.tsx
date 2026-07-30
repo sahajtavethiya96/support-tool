@@ -42,7 +42,7 @@ export function EmailSendingSettingsForm({ enabled, onChange }: Props) {
       <div>
         <h3 className="text-sm font-medium text-foreground">Sending</h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Control whether Support Tool emails customers directly, or whether
+          Control whether Docket emails customers directly, or whether
           your own backend handles it via outbound webhooks.
         </p>
       </div>
@@ -50,7 +50,7 @@ export function EmailSendingSettingsForm({ enabled, onChange }: Props) {
         <div className="flex items-center justify-between gap-4 p-4">
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">
-              Support Tool sends email
+              Docket sends email
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
               Send ticket notification emails (created, replied, closed, status

@@ -95,28 +95,28 @@ function envelope(
 
 const HEADER_PARAMS = [
   {
-    name: "X-Support-Tool-Event",
+    name: "X-Docket-Event",
     in: "header",
     required: true,
     description: "The event name, e.g. `ticket.created` — matches the body's `event` field.",
     schema: { type: "string" },
   },
   {
-    name: "X-Support-Tool-Delivery",
+    name: "X-Docket-Delivery",
     in: "header",
     required: true,
     description: "This delivery's unique id — use it to dedupe if your endpoint is retried.",
     schema: { type: "string" },
   },
   {
-    name: "X-Support-Tool-Timestamp",
+    name: "X-Docket-Timestamp",
     in: "header",
     required: true,
     description: "Unix seconds the request was signed at. Reject requests where this is more than a few minutes old.",
     schema: { type: "string" },
   },
   {
-    name: "X-Support-Tool-Signature",
+    name: "X-Docket-Signature",
     in: "header",
     required: true,
     description:
@@ -172,17 +172,17 @@ export function buildWebhooksOpenApiSpec(baseUrl: string): Record<string, unknow
   return {
     openapi: "3.1.0",
     info: {
-      title: "Support Tool Webhooks",
+      title: "Docket Webhooks",
       version: "1.0.0",
       summary: "Get notified on your own server when ticket events happen.",
       description: [
-        "Support Tool can POST a signed JSON payload to your own server when ticket events happen — the outbound counterpart to the [public API](/admin/api-keys/docs) (which you poll).",
+        "Docket can POST a signed JSON payload to your own server when ticket events happen — the outbound counterpart to the [public API](/admin/api-keys/docs) (which you poll).",
         "",
         "Delivery is async and durable: an event is queued, sent by a background worker, and retried with backoff on failure. Nothing about creating, replying to, or closing a ticket ever blocks waiting on your server to respond.",
         "",
         "## Setting up a webhook",
         "",
-        "Go to `/admin/webhooks` → **Add Webhook** → give it a name, your URL, and pick which events below you want. On create, you'll see a **signing secret** exactly once — copy it into your server's config immediately; Support Tool stores it encrypted and never displays it again (use **Rotate secret** if you lose it). Use **Send test event** to verify your endpoint before relying on real traffic, and check **delivery history** (with a **Redeliver** button for failures) any time from the same page.",
+        "Go to `/admin/webhooks` → **Add Webhook** → give it a name, your URL, and pick which events below you want. On create, you'll see a **signing secret** exactly once — copy it into your server's config immediately; Docket stores it encrypted and never displays it again (use **Rotate secret** if you lose it). Use **Send test event** to verify your endpoint before relying on real traffic, and check **delivery history** (with a **Redeliver** button for failures) any time from the same page.",
         "",
         "## Verifying a delivery",
         "",
@@ -212,7 +212,7 @@ export function buildWebhooksOpenApiSpec(baseUrl: string): Record<string, unknow
         "`customerName`/`customerEmail` are included in every ticket payload — treat your receiving endpoint with the same data-handling care as anything else that sees customer PII. Deleting an endpoint also deletes its delivery history; disable it instead if you just want to pause it.",
       ].join("\n"),
     },
-    servers: [{ url: baseUrl, description: "This Support Tool instance (the sender, not the destination)" }],
+    servers: [{ url: baseUrl, description: "This Docket instance (the sender, not the destination)" }],
     tags: [
       {
         name: "Ticket events",

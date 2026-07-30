@@ -100,7 +100,7 @@ built per Phase 6) but looped over `ids`:
 
 The doc gates the entire toolbar behind admin. If you'd rather let any
 agent select tickets and bulk-assign/bulk-status their own queue (a common
-support-tool pattern), only gate **delete** behind admin and use
+docket pattern), only gate **delete** behind admin and use
 `requireAgentFromRequest` for the `PATCH` route instead. Flag your
 preference before implementation — the plan defaults to matching the
 existing doc (all admin-only) since that's what's already promised to

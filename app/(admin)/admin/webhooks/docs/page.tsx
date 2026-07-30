@@ -11,7 +11,7 @@ export const metadata = { title: "Webhooks Docs" };
 // Interactive webhooks reference rendered by Scalar from the OpenAPI spec in
 // lib/webhooks-openapi-spec.ts — the single source of truth for the payload
 // contract. Mirrors /admin/api-keys/docs's pattern exactly, but documents
-// requests Support Tool SENDS rather than ones it receives (no "Test
+// requests Docket SENDS rather than ones it receives (no "Test
 // Request" client makes sense here, so no preferredSecurityScheme).
 export default async function WebhooksDocsPage() {
   await requireAdmin();

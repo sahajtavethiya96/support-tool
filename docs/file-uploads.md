@@ -73,7 +73,7 @@ not on first upload attempt.
 | `r2` | Cloudflare R2 | `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` |
 
 Optional for either cloud driver: `STORAGE_PUBLIC_BASE_URL` (a CDN/custom
-domain bound to the bucket). Support Tool never needs it — see "Serving
+domain bound to the bucket). Docket never needs it — see "Serving
 files" below — it only matters if you also point other tooling at the
 bucket directly.
 
@@ -85,7 +85,7 @@ bucket directly.
   redeploy wipes all uploaded files** (the container filesystem resets
   from the image each time). `docker-compose.yml` and
   `docker-compose.external-db.yml` already mount one — pinned to the
-  literal name `support_tool_uploads` (not left to Compose's default
+  literal name `docket_uploads` (not left to Compose's default
   `<project>_<volume>` auto-naming), because some deploy tools don't keep
   the compose project name stable across redeploys, which silently
   creates a fresh, empty volume each time and orphans the old one.
@@ -93,7 +93,7 @@ bucket directly.
   (Dokploy, Coolify, etc.) rather than running `docker compose up -d`
   against these files directly, verify on the host that the SAME volume
   name is reused across deploys: `docker volume ls`, then
-  `docker volume inspect support_tool_uploads` should show the same
+  `docker volume inspect docket_uploads` should show the same
   volume before and after a redeploy, with `Mountpoint` contents that
   persist.
 
@@ -105,7 +105,7 @@ bucket directly.
   deployments that don't use it.
 - S3 credentials come from the standard AWS credential chain
   (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` env vars, an IAM role,
-  or a shared profile) — not a Support Tool-specific variable.
+  or a shared profile) — not a Docket-specific variable.
 - R2 credentials (`R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`) are read
   directly by the adapter under those exact names.
 - Survives host loss and works across multiple app replicas — no volume
@@ -128,7 +128,7 @@ deliberate, not a limitation:
 - Keeps `storage.url()` **synchronous** — callers build it inline in
   `.map()` (e.g. `items.map(a => ({ url: storage.url(a.storageKey) }))`)
   without awaiting per attachment.
-- Keeps ticket-attachment access control in Support Tool's own route
+- Keeps ticket-attachment access control in Docket's own route
   rather than handing out cloud URLs (signed or public) directly.
 
 ### DB Storage

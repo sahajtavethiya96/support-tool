@@ -63,17 +63,17 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Support Tool API",
+      title: "Docket API",
       version: "1.0.0",
       summary: "Create and look up support tickets from your own backend.",
       description: [
-        "Support Tool exposes a small REST API so your own website's backend can create tickets without sending customers through the customer portal form.",
+        "Docket exposes a small REST API so your own website's backend can create tickets without sending customers through the customer portal form.",
         "",
         "This is a **server-to-server** API: your backend calls it with a secret API key. Don't call it directly from a customer's browser — the key would be exposed to anyone who opens your page's network tab.",
         "",
         "## Authentication",
         "",
-        "Generate a key from `/admin/api-keys` (admin only). You'll see the raw key exactly once, at creation — copy it somewhere safe immediately. Support Tool only ever stores a hash of it; if you lose it, revoke it and create a new one. Send it as a bearer token on every request. A missing, invalid, or revoked key gets a `401`.",
+        "Generate a key from `/admin/api-keys` (admin only). You'll see the raw key exactly once, at creation — copy it somewhere safe immediately. Docket only ever stores a hash of it; if you lose it, revoke it and create a new one. Send it as a bearer token on every request. A missing, invalid, or revoked key gets a `401`.",
         "",
         "## Rate limits",
         "",
@@ -95,7 +95,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
     servers: [
       {
         url: baseUrl,
-        description: "This Support Tool instance",
+        description: "This Docket instance",
       },
     ],
     security: [{ apiKey: [] }],
@@ -168,7 +168,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           description: [
             "Create a ticket on behalf of a customer. The customer gets the standard confirmation email, which links to the returned `portalUrl` — they can reply and track the ticket there without any extra work on your end.",
             "",
-            "**Editor-agnostic by design.** Ticket descriptions are rich text internally, but you don't need to speak the internal format. Send plain text (the default), or set `descriptionFormat: \"html\"` and send whatever your own editor exports (Quill, TipTap, TinyMCE, CKEditor, Lexical, Slate…). HTML is parsed strictly through Support Tool's own schema — any tag or attribute it doesn't recognize (scripts, event handlers, unknown elements) is simply dropped, never stored or trusted as-is.",
+            "**Editor-agnostic by design.** Ticket descriptions are rich text internally, but you don't need to speak the internal format. Send plain text (the default), or set `descriptionFormat: \"html\"` and send whatever your own editor exports (Quill, TipTap, TinyMCE, CKEditor, Lexical, Slate…). HTML is parsed strictly through Docket's own schema — any tag or attribute it doesn't recognize (scripts, event handlers, unknown elements) is simply dropped, never stored or trusted as-is.",
           ].join("\n"),
           requestBody: {
             required: true,
@@ -422,7 +422,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           description: [
             "Read the conversation thread — e.g. to show ticket replies on your own site, not just its status. Only public replies are returned; internal agent notes never are (same rule the customer portal itself enforces). Comments are ordered oldest first.",
             "",
-            "Replies are stored as rich text internally — `content` is that flattened to plain text; `html` renders the same content with formatting intact, safe to insert into a page (it is generated from Support Tool's own stored document, not arbitrary external HTML). Use whichever fits where you're displaying it.",
+            "Replies are stored as rich text internally — `content` is that flattened to plain text; `html` renders the same content with formatting intact, safe to insert into a page (it is generated from Docket's own stored document, not arbitrary external HTML). Use whichever fits where you're displaying it.",
           ].join("\n"),
           parameters: [{ $ref: "#/components/parameters/TicketId" }],
           responses: {
@@ -607,7 +607,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           type: "http",
           scheme: "bearer",
           description:
-            "An API key generated at `/admin/api-keys`, e.g. `stk_live_xxxxxxxxxxxxxxxxxxxxxxxx`. Sent as `Authorization: Bearer <key>`.",
+            "An API key generated at `/admin/api-keys`, e.g. `dk_live_xxxxxxxxxxxxxxxxxxxxxxxx`. Sent as `Authorization: Bearer <key>`.",
         },
       },
       parameters: {
@@ -810,7 +810,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
             html: {
               type: "string",
               description:
-                "The same reply rendered as HTML (generated from Support Tool's own stored document — only tags its editor can produce ever appear).",
+                "The same reply rendered as HTML (generated from Docket's own stored document — only tags its editor can produce ever appear).",
             },
             attachments: {
               type: "array",

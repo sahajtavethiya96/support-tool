@@ -2,7 +2,7 @@
 
 ## Overview
 
-Support Tool has two completely separate authentication flows:
+Docket has two completely separate authentication flows:
 
 | Actor | Flow | Login Required |
 |-------|------|----------------|

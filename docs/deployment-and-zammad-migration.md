@@ -1,6 +1,6 @@
 # Deployment & Zammad Migration Guide
 
-This is a step-by-step runbook for standing up Support Tool on a server with
+This is a step-by-step runbook for standing up Docket on a server with
 Docker, and pulling historical tickets/attachments over from an existing
 Zammad instance. Follow it in order — migration must happen **after** the
 app is deployed and running.
@@ -119,7 +119,7 @@ Once the app is deployed and reachable, migrate historical tickets. Both
 scripts are **read-only against Zammad** — they only issue `GET` requests
 (verified: no POST/PUT/PATCH/DELETE anywhere in either script). Nothing in
 Zammad is ever modified or deleted; the scripts only copy data out into
-Support Tool's own database and file storage.
+Docket's own database and file storage.
 
 Both scripts are **idempotent** — safe to re-run. Already-migrated tickets
 / users are skipped, never duplicated.
@@ -154,7 +154,7 @@ docker compose exec \
   app pnpm migrate:zammad:users
 ```
 
-Creates a Support Tool user (as a plain agent, regardless of their Zammad
+Creates a Docket user (as a plain agent, regardless of their Zammad
 role) for every Zammad Agent/Admin, matched by email. **Every created
 account shares one default password**: `debutify@123456`, unless you
 override it with `-e MIGRATION_USER_PASSWORD="..."`. This script does not
@@ -177,9 +177,9 @@ docker compose exec \
 Preserves: subject, opening message, full conversation thread, attachments
 (bytes copied), customer name/email, original timestamps, open/closed
 status, priority, internal-note flags, awaiting-reply state, tags, and the
-assignee (Zammad's ticket owner, matched to a Support Tool user by email —
+assignee (Zammad's ticket owner, matched to a Docket user by email —
 which is why step 7.2 runs first).
-Does **not** preserve Zammad's original ticket number (Support Tool assigns
+Does **not** preserve Zammad's original ticket number (Docket assigns
 its own; the original is recorded in a `zammad_migrated` activity row).
 
 Useful optional flags (pass as `-e` before `app`, same as above):
