@@ -467,7 +467,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
             <Input
               className="rounded-md font-mono text-xs"
               onChange={(e) => setForm({ ...form, url: e.target.value })}
-              placeholder="https://example.com/webhooks/support-tool"
+              placeholder="https://example.com/webhooks/docket"
               value={form.url}
             />
           </div>

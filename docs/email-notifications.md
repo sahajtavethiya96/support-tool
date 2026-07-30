@@ -2,7 +2,7 @@
 
 ## Overview
 
-Support Tool sends email notifications at key ticket lifecycle events. All emails are sent via SMTP (Nodemailer), queued through pg-boss, and built with react-email templates.
+Docket sends email notifications at key ticket lifecycle events. All emails are sent via SMTP (Nodemailer), queued through pg-boss, and built with react-email templates.
 
 Customers are notified by **email**. Agents are notified **in-app** (notification bell)
 when a customer replies — agents do not receive email. See [in-app-notifications.md](./in-app-notifications.md).
@@ -31,7 +31,7 @@ when a customer replies — agents do not receive email. See [in-app-notificatio
 - Ticket number and subject.
 - A direct link to the ticket: `/ticket/{ticketId}?token={customerToken}` — or the integrator's own support page if the ticket was created through an API key with a custom portal URL (see [Per-API-key portal links](#per-api-key-portal-links) below).
 - Expected response time note (configurable platform setting — or generic "We'll get back to you as soon as possible.").
-- Link to find all their tickets: `/my-tickets` (always Support Tool's own link — see the note below).
+- Link to find all their tickets: `/my-tickets` (always Docket's own link — see the note below).
 
 ---
 
@@ -158,7 +158,7 @@ Customized bodies render as clean rich text (paragraphs, bold, lists, links) thr
 
 ## Per-API-key portal links
 
-Each API key (`/admin/api-keys`) can optionally set a **customer portal URL template**, e.g. `https://myapp.com/support/{{ticketId}}?token={{token}}`. Tickets created through that key — and every later email about them (agent replied, ticket closed) — link to that URL instead of Support Tool's own `/ticket/:id` portal, since `tickets.api_key_id` is stored on the ticket and resolved the same way at every send. `POST /api/v1/tickets`'s `portalUrl` response field reflects the same override. Tickets created through the customer portal itself (no API key) are unaffected. The my-tickets-list email's link always stays Support Tool's own `/my-tickets` — a customer's tickets can span multiple origins, so there's no single correct integrator link to use there. See `resolveTicketPortalUrl()` in `lib/tickets.ts`.
+Each API key (`/admin/api-keys`) can optionally set a **customer portal URL template**, e.g. `https://myapp.com/support/{{ticketId}}?token={{token}}`. Tickets created through that key — and every later email about them (agent replied, ticket closed) — link to that URL instead of Docket's own `/ticket/:id` portal, since `tickets.api_key_id` is stored on the ticket and resolved the same way at every send. `POST /api/v1/tickets`'s `portalUrl` response field reflects the same override. Tickets created through the customer portal itself (no API key) are unaffected. The my-tickets-list email's link always stays Docket's own `/my-tickets` — a customer's tickets can span multiple origins, so there's no single correct integrator link to use there. See `resolveTicketPortalUrl()` in `lib/tickets.ts`.
 
 ---
 
@@ -178,9 +178,9 @@ If `SMTP_HOST` is not set, the worker logs emails to console instead of sending 
 
 ---
 
-## Disabling Support Tool's Ticket Emails
+## Disabling Docket's Ticket Emails
 
-`/admin/email-templates` has a **"Support Tool sends email"** toggle (`platform_settings.ticket_email_notifications_enabled`, default on). It gates only the four customer-facing ticket lifecycle emails — ticket created, agent replied, ticket closed, status changed (`enqueueEmail({ ..., category: "ticket" })` in the routes/lib listed above) — checked once, up front, in `enqueueEmail()` (`lib/email/index.ts`) so a disabled email never reaches the outbox/queue.
+`/admin/email-templates` has a **"Docket sends email"** toggle (`platform_settings.ticket_email_notifications_enabled`, default on). It gates only the four customer-facing ticket lifecycle emails — ticket created, agent replied, ticket closed, status changed (`enqueueEmail({ ..., category: "ticket" })` in the routes/lib listed above) — checked once, up front, in `enqueueEmail()` (`lib/email/index.ts`) so a disabled email never reaches the outbox/queue.
 
 This exists for teams that consume the same events via [outbound webhooks](webhooks.md) and send the equivalent email themselves from their own backend — turning this off avoids the customer getting duplicate notifications. It does **not** affect agent/admin auth emails (magic link, password reset) or user invites — those always send regardless of this flag, since they aren't mirrored by a webhook event and have no external replacement. The my-tickets-list "send me my tickets" email is also unaffected — it's a customer-initiated self-service request, not an event notification.
 
@@ -194,8 +194,8 @@ This exists for teams that consume the same events via [outbound webhooks](webho
 4. The `customerToken` embedded in email links is the same token stored in the ticket record — it never expires and does not need to be refreshed.
 5. The brand name/logo shown in every email come from the admin-configurable settings in `/admin/appearance` (`lib/settings.ts`'s `getEmailBranding()`), falling back to the `PRODUCT_NAME` constant in `config/platform.ts` when unset — not a hardcoded value.
 6. Admin-customized template subjects/bodies (see above) take priority over the hardcoded design; a template with no saved row/body uses the hardcoded design unchanged.
-7. A ticket's customer-facing link uses its originating API key's custom portal URL when one is configured, otherwise Support Tool's own `/ticket/:id` portal (see [Per-API-key portal links](#per-api-key-portal-links)).
-8. Ticket lifecycle emails can be turned off entirely in favor of webhook-driven emails from the integrator's own backend (see [Disabling Support Tool's Ticket Emails](#disabling-support-tools-ticket-emails)); auth emails always send.
+7. A ticket's customer-facing link uses its originating API key's custom portal URL when one is configured, otherwise Docket's own `/ticket/:id` portal (see [Per-API-key portal links](#per-api-key-portal-links)).
+8. Ticket lifecycle emails can be turned off entirely in favor of webhook-driven emails from the integrator's own backend (see [Disabling Docket's Ticket Emails](#disabling-dockets-ticket-emails)); auth emails always send.
 
 ---
 

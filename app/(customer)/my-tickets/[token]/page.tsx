@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveLogoUrl,
+  resolveDisplayLogoUrl,
 } from "@/lib/settings";
 import { getTicketCategories, getTicketStatuses } from "@/lib/ticket-config";
 import { COLOR_BADGE } from "@/lib/tickets";
@@ -50,7 +50,7 @@ export default async function MyTicketsListPage({ params }: Props) {
         .orderBy(desc(tickets.createdAt))
     : [];
   const brandName = resolveBrandName(settings.brandName);
-  const logoUrl = resolveLogoUrl(settings.logoKey);
+  const logoUrl = resolveDisplayLogoUrl(settings);
 
   const statusMap = Object.fromEntries(statuses.map((s) => [s.slug, s]));
   const categoryMap = Object.fromEntries(categories.map((c) => [c.slug, c]));

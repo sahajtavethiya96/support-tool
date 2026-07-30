@@ -20,9 +20,9 @@ export async function GET(request: NextRequest) {
 
   const collection = {
     info: {
-      name: "Support Tool API",
+      name: "Docket API",
       description:
-        "Create and look up tickets via the Support Tool public API. " +
+        "Create and look up tickets via the Docket public API. " +
         "Set the `api_key` collection variable to a key generated at " +
         "/admin/api-keys before sending requests. See docs/api.md.",
       schema:
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       { key: "base_url", value: baseUrl, type: "string" },
       {
         key: "api_key",
-        value: "stk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
+        value: "dk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
         type: "string",
       },
       { key: "ticket_id", value: "", type: "string" },
@@ -254,7 +254,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(collection, {
     headers: {
       "Content-Disposition":
-        'attachment; filename="support-tool-api.postman_collection.json"',
+        'attachment; filename="docket-api.postman_collection.json"',
     },
   });
 }

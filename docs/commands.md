@@ -86,7 +86,7 @@ docker compose -f docker-compose.external-db.yml logs -f app
 Build the worker image separately:
 
 ```bash
-docker build -f Dockerfile.worker -t support-tool-worker .
+docker build -f Dockerfile.worker -t docket-worker .
 ```
 
 ---
@@ -100,7 +100,7 @@ as it writes it, instead of relying on a slower name-matching backfill afterward
 Each script's own header comment has the full details.
 
 ```bash
-# 1) Agent/admin accounts — creates a Support Tool user (as a plain agent) for
+# 1) Agent/admin accounts — creates a Docket user (as a plain agent) for
 #    every Zammad Agent/Admin, all sharing one default password.
 #    See scripts/migrate-zammad-users.ts.
 ZAMMAD_BASE_URL=... ZAMMAD_API_TOKEN=... pnpm migrate:zammad:users

@@ -2,7 +2,9 @@ import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const platformSettings = pgTable("platform_settings", {
   id: text("id").primaryKey().default("default"),
-  theme: text("theme").notNull().default("default"),
+  // Literal rather than DEFAULT_THEME from @/config/platform: drizzle-kit
+  // parses this file standalone to generate migrations. Keep the two in sync.
+  theme: text("theme").notNull().default("ocean"),
   appearanceMode: text("appearance_mode").notNull().default("auto"),
   // White-label branding — null means "use the PRODUCT_NAME/wordmark default".
   brandName: text("brand_name"),
@@ -15,7 +17,7 @@ export const platformSettings = pgTable("platform_settings", {
   magicLinkEnabled: boolean("magic_link_enabled").notNull().default(false),
   googleLoginEnabled: boolean("google_login_enabled").notNull().default(false),
   // Ticket lifecycle emails (created/replied/closed/status-changed) sent by
-  // Support Tool's own SMTP. Teams that consume the same events via outbound
+  // Docket's own SMTP. Teams that consume the same events via outbound
   // webhooks and send their own emails from their backend can turn this off
   // to avoid duplicate notifications to the customer. Does not affect
   // agent/admin auth emails (magic link, password reset, invites) — those

@@ -4,7 +4,7 @@ import { getVerifiedSession } from "@/lib/authz";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveLogoUrl,
+  resolveDisplayLogoUrl,
 } from "@/lib/settings";
 
 export const metadata = {
@@ -31,7 +31,7 @@ export default async function ForgotPasswordPage() {
   return (
     <ForgotPasswordForm
       brandName={resolveBrandName(settings.brandName)}
-      logoUrl={resolveLogoUrl(settings.logoKey)}
+      logoUrl={resolveDisplayLogoUrl(settings)}
     />
   );
 }

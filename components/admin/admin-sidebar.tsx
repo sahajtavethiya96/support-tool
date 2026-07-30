@@ -12,7 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
-import { PRODUCT_NAME } from "@/config/platform";
+import { getInitials } from "@/lib/utils";
 
 const navItems = [
   { href: "/orbit", label: "Overview", icon: ChartBar, exact: true },
@@ -21,7 +21,13 @@ const navItems = [
   { href: "/orbit/email", label: "Email", icon: Envelope, exact: false },
 ];
 
-export function AdminSidebar({ email }: { email: string }) {
+export function AdminSidebar({
+  brandName,
+  email,
+}: {
+  brandName: string;
+  email: string;
+}) {
   const pathname = usePathname();
 
   return (
@@ -29,10 +35,10 @@ export function AdminSidebar({ email }: { email: string }) {
       {/* Brand */}
       <div className="flex items-center gap-3 border-b border-sidebar-border px-5 py-5">
         <span className="grid size-9 shrink-0 place-items-center bg-sidebar-primary font-black text-sidebar-primary-foreground text-xs">
-          KR
+          {getInitials(brandName)}
         </span>
         <div className="min-w-0">
-          <p className="font-black text-sm leading-none">{PRODUCT_NAME}</p>
+          <p className="truncate font-black text-sm leading-none">{brandName}</p>
           <p className="mt-1 text-2xs font-semibold uppercase tracking-ui text-sidebar-foreground/40">
             Admin Panel
           </p>

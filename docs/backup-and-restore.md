@@ -1,6 +1,6 @@
 # Backup & Restore
 
-Support Tool stores everything in two places: **PostgreSQL** (tickets, users,
+Docket stores everything in two places: **PostgreSQL** (tickets, users,
 comments, config) and **file storage** (attachments — local disk by default,
 or S3/R2 if configured). Neither is backed up automatically. This doc covers
 both, for the bundled-Postgres Docker setup, the external-DB Docker setup, and
@@ -13,7 +13,7 @@ a manual VPS install.
 | Data | Where it lives | Back up? |
 |---|---|---|
 | Database (tickets, users, comments, config) | Postgres | **Always** |
-| File attachments (`local` driver) | `support_tool_uploads` Docker volume, or `./uploads` on a manual VPS install | **Yes**, unless using S3/R2 |
+| File attachments (`local` driver) | `docket_uploads` Docker volume, or `./uploads` on a manual VPS install | **Yes**, unless using S3/R2 |
 | File attachments (`s3`/`r2` driver) | Your S3/R2 bucket | Covered by the provider's own durability — see [Cloud storage](#cloud-storage-s3--r2) below |
 
 Check `STORAGE_DRIVER` in your `.env` to know which case you're in — see
@@ -26,7 +26,7 @@ Check `STORAGE_DRIVER` in your `.env` to know which case you're in — see
 ### Bundled Postgres (Docker, `docker-compose.yml`)
 
 ```bash
-docker compose exec -T postgres pg_dump -U postgres -d support_tool -Fc > support-tool-$(date +%F).dump
+docker compose exec -T postgres pg_dump -U postgres -d docket -Fc > docket-$(date +%F).dump
 ```
 
 `-Fc` (custom format) is compressed and restorable with `pg_restore`,
@@ -34,7 +34,7 @@ including selective table restores. A plain SQL dump also works if you
 prefer something human-readable:
 
 ```bash
-docker compose exec -T postgres pg_dump -U postgres -d support_tool > support-tool-$(date +%F).sql
+docker compose exec -T postgres pg_dump -U postgres -d docket > docket-$(date +%F).sql
 ```
 
 ### External Postgres (Neon, Supabase, RDS, etc.)
@@ -45,7 +45,7 @@ setting. `pg_dump` against your `DATABASE_URL` also works as a portable
 supplement:
 
 ```bash
-pg_dump "$DATABASE_URL" -Fc > support-tool-$(date +%F).dump
+pg_dump "$DATABASE_URL" -Fc > docket-$(date +%F).dump
 ```
 
 ### Manual VPS install (no Docker)
@@ -53,7 +53,7 @@ pg_dump "$DATABASE_URL" -Fc > support-tool-$(date +%F).dump
 Same as above, run directly against whatever `DATABASE_URL` you configured:
 
 ```bash
-pg_dump "$DATABASE_URL" -Fc > support-tool-$(date +%F).dump
+pg_dump "$DATABASE_URL" -Fc > docket-$(date +%F).dump
 ```
 
 ### Automating it
@@ -62,11 +62,11 @@ A daily cron job on the host, keeping the last 14 days locally and pruning
 older ones:
 
 ```bash
-# /etc/cron.d/support-tool-backup  (adjust path to your compose project dir)
-0 3 * * * root cd /opt/support-tool && \
-  docker compose exec -T postgres pg_dump -U postgres -d support_tool -Fc \
-    > /opt/backups/support-tool-$(date +\%F).dump && \
-  find /opt/backups -name 'support-tool-*.dump' -mtime +14 -delete
+# /etc/cron.d/docket-backup  (adjust path to your compose project dir)
+0 3 * * * root cd /opt/docket && \
+  docker compose exec -T postgres pg_dump -U postgres -d docket -Fc \
+    > /opt/backups/docket-$(date +\%F).dump && \
+  find /opt/backups -name 'docket-*.dump' -mtime +14 -delete
 ```
 
 Copy `/opt/backups` off the host regularly (S3, rsync to another machine,
@@ -84,7 +84,7 @@ live volume fine for this purpose):
 
 ```bash
 docker run --rm \
-  -v support_tool_uploads:/data:ro \
+  -v docket_uploads:/data:ro \
   -v "$(pwd)":/backup \
   alpine tar czf /backup/uploads-$(date +%F).tar.gz -C /data .
 ```
@@ -94,15 +94,15 @@ back it up with any file-level tool (`tar`, `rsync`, your existing server
 backup process):
 
 ```bash
-tar czf uploads-$(date +%F).tar.gz -C /path/to/support-tool/uploads .
+tar czf uploads-$(date +%F).tar.gz -C /path/to/docket/uploads .
 ```
 
 ### Cloud storage (S3 / R2)
 
-Support Tool doesn't need to back these up itself — object storage is
+Docket doesn't need to back these up itself — object storage is
 already durable and replicated by the provider. If you want extra protection
 (e.g. against accidental deletion from the app), enable **bucket versioning**
-on the S3/R2 bucket directly; no Support Tool-side action needed either way.
+on the S3/R2 bucket directly; no Docket-side action needed either way.
 
 ---
 
@@ -122,10 +122,10 @@ Postgres running:
 docker compose stop app worker
 
 # Custom-format dump:
-docker compose exec -T postgres pg_restore -U postgres -d support_tool --clean --if-exists < support-tool-2026-07-20.dump
+docker compose exec -T postgres pg_restore -U postgres -d docket --clean --if-exists < docket-2026-07-20.dump
 
 # Plain SQL dump:
-docker compose exec -T postgres psql -U postgres -d support_tool < support-tool-2026-07-20.sql
+docker compose exec -T postgres psql -U postgres -d docket < docket-2026-07-20.sql
 
 docker compose start app worker
 ```
@@ -136,7 +136,7 @@ restore fully replaces current data rather than merging with it.
 ### Database restore (external Postgres / manual VPS)
 
 ```bash
-pg_restore -d "$DATABASE_URL" --clean --if-exists support-tool-2026-07-20.dump
+pg_restore -d "$DATABASE_URL" --clean --if-exists docket-2026-07-20.dump
 ```
 
 ### Uploads restore (Docker)
@@ -145,7 +145,7 @@ pg_restore -d "$DATABASE_URL" --clean --if-exists support-tool-2026-07-20.dump
 docker compose stop app worker
 
 docker run --rm \
-  -v support_tool_uploads:/data \
+  -v docket_uploads:/data \
   -v "$(pwd)":/backup \
   alpine sh -c "rm -rf /data/* && tar xzf /backup/uploads-2026-07-20.tar.gz -C /data"
 
@@ -155,8 +155,8 @@ docker compose start app worker
 ### Uploads restore (manual VPS)
 
 ```bash
-rm -rf /path/to/support-tool/uploads/*
-tar xzf uploads-2026-07-20.tar.gz -C /path/to/support-tool/uploads
+rm -rf /path/to/docket/uploads/*
+tar xzf uploads-2026-07-20.tar.gz -C /path/to/docket/uploads
 ```
 
 ---
@@ -170,7 +170,7 @@ tar xzf uploads-2026-07-20.tar.gz -C /path/to/support-tool/uploads
    `migrate`/`app`/`worker` yet.
 3. Restore the database dump into it (see above).
 4. Restore the uploads volume (see above) — create it first with
-   `docker volume create support_tool_uploads` if starting from nothing.
+   `docker volume create docket_uploads` if starting from nothing.
 5. Start the rest of the stack: `docker compose up -d`. Skip `pnpm setup`'s
    seeding behavior for statuses/categories since real data is already
    restored — it's idempotent and won't duplicate anything if it runs anyway.

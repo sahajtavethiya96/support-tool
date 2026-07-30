@@ -2,7 +2,7 @@
 
 ## Philosophy
 
-**Ocean Blue.** Clean, professional, and trustworthy. Support Tool uses a cool blue palette that feels modern and calm — clear skies over deep water. Customers feel confident submitting requests; agents feel focused working in it.
+**Ocean Blue.** Clean, professional, and trustworthy. Docket uses a cool blue palette that feels modern and calm — clear skies over deep water. Customers feel confident submitting requests; agents feel focused working in it.
 
 ---
 
@@ -255,7 +255,7 @@ Icon sizes: `size-4` (16px) inline, `size-5` (20px) nav, `size-6` (24px) standal
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  [Logo] Support Tool         [Find My Tickets]  [Submit]│  ← white header, sand bottom border
+│  [Logo] Docket         [Find My Tickets]  [Submit]│  ← white header, sand bottom border
 ├─────────────────────────────────────────────────────────┤
 │                                                         │
 │                  cream background                       │
@@ -341,7 +341,7 @@ keep their own in-page hero heading as well.
 ```
 ┌────────────────────────┐
 │                        │  bg-bark (#574A24)
-│  ◈  Support Tool       │  ← logo + name: text-cream font-semibold
+│  ◈  Docket       │  ← logo + name: text-cream font-semibold
 │                        │
 │  ────────────────────  │  ← divider: sand/20 opacity
 │                        │
@@ -505,7 +505,7 @@ Never use `window.confirm()`. Use shadcn `Dialog`.
 cream background — full viewport height
 
 ┌─────────────────────────────────────────────┐
-│  ◈ Support Tool            [Find My Tickets] │  ← white header, sand border
+│  ◈ Docket            [Find My Tickets] │  ← white header, sand border
 └─────────────────────────────────────────────┘
 
                     [company logo / icon]
@@ -640,7 +640,7 @@ cream background — full viewport height
 
           center of screen
 
-          ◈  Support Tool                        ← bark color, text-2xl font-bold
+          ◈  Docket                        ← bark color, text-2xl font-bold
 
      Sign in to your account                     ← text-xl font-semibold text-bark
   Enter your email to receive a secure           ← text-sm text-stone, max-w-sm

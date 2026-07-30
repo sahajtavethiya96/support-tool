@@ -18,7 +18,7 @@ import { getCurrentSession } from "@/lib/authz";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveLogoUrl,
+  resolveDisplayLogoUrl,
 } from "@/lib/settings";
 import { isSetupComplete } from "@/lib/setup";
 
@@ -68,7 +68,7 @@ export default async function HomePage() {
 
   const settings = await getPlatformSettings();
   const brandName = resolveBrandName(settings.brandName);
-  const logoUrl = resolveLogoUrl(settings.logoKey);
+  const logoUrl = resolveDisplayLogoUrl(settings);
 
   return (
     <div className="min-h-screen bg-public flex flex-col">

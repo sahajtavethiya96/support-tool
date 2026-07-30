@@ -1,5 +1,5 @@
 /**
- * One-off migration: Zammad → Support Tool.
+ * One-off migration: Zammad → Docket.
  *
  * Pulls every ticket (its opening message, the full reply thread, and all
  * attachments) out of a Zammad instance over its REST API and writes them
@@ -13,7 +13,7 @@
  *
  * WHAT IS AND ISN'T PRESERVED
  *   ✓ subject, opening message, full conversation, attachments (bytes copied)
- *   ✓ customer name + email (stored inline on the ticket — the Support Tool has
+ *   ✓ customer name + email (stored inline on the ticket — the Docket has
  *     no separate customer table; only agents are `user` rows)
  *   ✓ created_at on ticket + every comment, open/closed status, priority
  *   ✓ internal notes stay internal (isInternal), awaitingReply/pendingReplies
@@ -22,10 +22,10 @@
  *     case variants of one tag collapse into a single shared row
  *   ✗ Zammad's ticket NUMBER (this app assigns its own serial; the original is
  *     recorded in a `zammad_migrated` activity row's metadata)
- *   ✓ the ASSIGNEE (Zammad's ticket owner) — matched to a Support Tool user by
+ *   ✓ the ASSIGNEE (Zammad's ticket owner) — matched to a Docket user by
  *     email, so the tickets list shows the same agent it did in Zammad
  *   ~ agent ACCOUNTS — run scripts/migrate-zammad-users.ts FIRST (creates a
- *     Support Tool `user` per Zammad agent/admin) and this script links every
+ *     Docket `user` per Zammad agent/admin) and this script links every
  *     reply's authorId/uploadedById AND the ticket's assignee to that account
  *     by email as it migrates. If they have no matching account yet, the reply
  *     keeps the author's name/role as plain text (authorId stays null) and the
@@ -225,7 +225,7 @@ async function getZUser(id: number): Promise<ZUser | null> {
 }
 
 // Zammad user id → this app's user id, resolved by email (null if the
-// Zammad user has no email or no matching Support Tool account — e.g. the
+// Zammad user has no email or no matching Docket account — e.g. the
 // scripts/migrate-zammad-users.ts migration hasn't been run yet, in which
 // case comments/attachments just keep authorId/uploadedById null, same as
 // before this lookup existed).
@@ -255,7 +255,7 @@ async function resolveLocalAuthorId(
   return localId;
 }
 
-// Zammad owners (ticket assignees) with no Support Tool account at migration
+// Zammad owners (ticket assignees) with no Docket account at migration
 // time — those tickets land unassigned until scripts/migrate-zammad-users.ts
 // creates the accounts and backfills them. Reported in the summary.
 const unlinkedOwners = new Set<string>();
@@ -509,7 +509,7 @@ async function migrateOneTicket(
 
   // Resolve a display role/name/local-user-id for an article. authorId is
   // only ever non-null when scripts/migrate-zammad-users.ts has already run
-  // and created a Support Tool account matching this Zammad author's email —
+  // and created a Docket account matching this Zammad author's email —
   // run that script FIRST so replies link to a real user as they're migrated,
   // rather than relying on the separate name-matching backfill it also does.
   const roleFor = async (
@@ -826,7 +826,7 @@ async function stageAttachment(
 // ── Main ──────────────────────────────────────────────────────────────────────
 async function main() {
   console.log(
-    `\nZammad → Support Tool migration${DRY_RUN ? " (DRY RUN — no writes)" : ""}`
+    `\nZammad → Docket migration${DRY_RUN ? " (DRY RUN — no writes)" : ""}`
   );
   console.log(`  source:   ${ZAMMAD_BASE_URL}`);
   console.log(
@@ -934,7 +934,7 @@ async function main() {
   console.log(`  tags imported:         ${totalTags}`);
   if (unlinkedOwners.size > 0) {
     console.log(
-      `\n  ${unlinkedOwners.size} Zammad assignee(s) had no Support Tool account, so those ` +
+      `\n  ${unlinkedOwners.size} Zammad assignee(s) had no Docket account, so those ` +
         "tickets imported as Unassigned:\n" +
         [...unlinkedOwners].map((o) => `    - ${o}`).join("\n") +
         "\n  Run `pnpm migrate:zammad:users` — it creates the accounts and backfills the assignee."
@@ -963,7 +963,7 @@ main()
  * ──────────────────────────── HOW TO RUN ────────────────────────────
  *
  * The migration MUST write into the same uploads volume the app serves from
- * (support_tool_uploads → /app/uploads), so run it INSIDE the app container.
+ * (docket_uploads → /app/uploads), so run it INSIDE the app container.
  *
  * 1) DRY RUN first (reads Zammad, writes nothing — verify counts & mapping):
  *

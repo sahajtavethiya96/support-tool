@@ -31,7 +31,7 @@ export interface TemplateItem {
   defaultBody: string;
   defaultSubject: string;
   description: string;
-  /** True for emails Support Tool stops sending when the sending toggle is off — their editor locks too, since editing them would have no effect. */
+  /** True for emails Docket stops sending when the sending toggle is off — their editor locks too, since editing them would have no effect. */
   gatedByTicketToggle: boolean;
   label: string;
   mergeTags: MergeTag[];
@@ -207,7 +207,7 @@ function TemplateCard({
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
             {locked
-              ? "Support Tool sends email is off — this template can't be edited until it's turned back on."
+              ? "Docket sends email is off — this template can't be edited until it's turned back on."
               : item.description}
           </p>
         </div>

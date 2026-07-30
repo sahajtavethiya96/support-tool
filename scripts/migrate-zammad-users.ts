@@ -1,5 +1,5 @@
 /**
- * One-off migration: Zammad staff accounts → Support Tool `user` rows.
+ * One-off migration: Zammad staff accounts → Docket `user` rows.
  *
  * Companion to migrate-zammad.ts, which deliberately skips agent accounts
  * (historical replies keep the agent's name as plain text, authorId stays
@@ -7,7 +7,7 @@
  *
  *   1. Finds every Zammad user with the Agent or Admin role (customers are
  *      left alone — they stay as inline name/email on tickets).
- *   2. Creates a Support Tool `user` row for each one that doesn't already
+ *   2. Creates a Docket `user` row for each one that doesn't already
  *      exist (matched by email), with a SHARED DEFAULT PASSWORD — everyone
  *      lands as a plain agent regardless of their Zammad role; promote
  *      specific people to admin afterward with `pnpm make:admin <email>`.
@@ -139,7 +139,7 @@ async function resolveStaffRoleIds(): Promise<Set<number>> {
   return new Set([1, 2]);
 }
 
-// Support Tool user id for an email, or null if nobody here has it. lower() on
+// Docket user id for an email, or null if nobody here has it. lower() on
 // both sides — Zammad and Better Auth don't agree on email case, and a
 // case-mismatched address is exactly how an assignee goes missing.
 const localUserIdByEmail = new Map<string, string | null>();
@@ -219,7 +219,7 @@ interface StaffMember {
 
 async function main() {
   console.log(
-    `\nZammad → Support Tool user migration${DRY_RUN ? " (DRY RUN — no writes)" : ""}`
+    `\nZammad → Docket user migration${DRY_RUN ? " (DRY RUN — no writes)" : ""}`
   );
   console.log(`  source: ${ZAMMAD_BASE_URL}\n`);
 
@@ -499,7 +499,7 @@ async function main() {
   }
   if (ownersWithoutAccount.size > 0) {
     console.log(
-      `\n  ${ownersWithoutAccount.size} Zammad ticket owner(s) still have no Support Tool account, ` +
+      `\n  ${ownersWithoutAccount.size} Zammad ticket owner(s) still have no Docket account, ` +
         "so their tickets stay unassigned:\n" +
         [...ownersWithoutAccount].map((e) => `    - ${e}`).join("\n") +
         "\n  (usually staff who lost their Zammad agent/admin role, or were deleted — " +

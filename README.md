@@ -1,4 +1,4 @@
-# Support Tool
+# Docket
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -70,8 +70,8 @@ Built with Next.js, PostgreSQL, Drizzle ORM, and Better Auth.
 ### Setup
 
 ```bash
-git clone https://github.com/your-org/support-tool
-cd support-tool
+git clone https://github.com/your-org/docket
+cd docket
 pnpm install
 cp .env.example .env
 ```
@@ -126,7 +126,7 @@ Open `http://localhost:3000`.
 | `STORAGE_DRIVER` | No | File storage backend: `local` (default), `s3`, or `r2` — see [docs/file-uploads.md](docs/file-uploads.md) |
 | `S3_BUCKET` / `S3_REGION` | If `STORAGE_DRIVER=s3` | Bucket + region. AWS credentials come from the standard AWS credential chain (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, an IAM role, or a shared profile) |
 | `R2_BUCKET` / `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | If `STORAGE_DRIVER=r2` | Cloudflare R2 bucket + credentials |
-| `STORAGE_PUBLIC_BASE_URL` | No | Optional CDN/custom domain bound to the S3/R2 bucket — only needed if other tooling reads the bucket directly; Support Tool itself never needs it |
+| `STORAGE_PUBLIC_BASE_URL` | No | Optional CDN/custom domain bound to the S3/R2 bucket — only needed if other tooling reads the bucket directly; Docket itself never needs it |
 
 > **File storage:** defaults to local disk at `./uploads`. In Docker this MUST be a
 > persistent volume or every redeploy wipes uploaded files — the provided compose files
@@ -251,7 +251,7 @@ enough.
 Don't want to send customers through the customer portal form? Your own
 website's backend can create and read tickets directly via a REST API, so
 you can build a native "Contact Support" form/widget on your own site while
-Support Tool handles the ticket, email notifications, and the customer's
+Docket handles the ticket, email notifications, and the customer's
 reply portal behind the scenes.
 
 1. Generate a key at `/admin/api-keys` (admin only) — shown once, so copy it
@@ -261,7 +261,7 @@ reply portal behind the scenes.
 
 ```bash
 curl -X POST https://support.yourco.com/api/v1/tickets \
-  -H "Authorization: Bearer stk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer dk_live_xxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Jane Doe",
@@ -293,7 +293,7 @@ webhooks yet): [docs/api.md](docs/api.md).
 ## Backup & Restore
 
 Backups are not automatic — set them up yourself. You need to back up the
-**Postgres database** always, plus the **`support_tool_uploads` volume** if
+**Postgres database** always, plus the **`docket_uploads` volume** if
 you're using local file storage (not needed if you're on `s3`/`r2`, which are
 already durable). See [docs/backup-and-restore.md](docs/backup-and-restore.md)
 for `pg_dump`/`pg_restore` commands, a cron example, and full disaster

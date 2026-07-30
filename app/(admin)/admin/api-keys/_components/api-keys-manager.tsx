@@ -378,7 +378,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
                 />
                 <p className="text-xs text-muted-foreground">
                   If your own site has its own support page, tickets created
-                  through this key link there instead of Support Tool's
+                  through this key link there instead of Docket's
                   portal. Placeholders: <code>{"{{ticketId}}"}</code>,{" "}
                   <code>{"{{token}}"}</code>.
                 </p>
@@ -442,7 +442,7 @@ export function ApiKeysManager({ initialKeys }: Props) {
               value={editPortalUrlTemplate}
             />
             <p className="text-xs text-muted-foreground">
-              Leave blank to use Support Tool's own customer portal.
+              Leave blank to use Docket's own customer portal.
               Placeholders: <code>{"{{ticketId}}"}</code>,{" "}
               <code>{"{{token}}"}</code>.
             </p>

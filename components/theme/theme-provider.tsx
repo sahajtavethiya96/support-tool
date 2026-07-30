@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { DEFAULT_THEME } from "@/config/platform";
 import { ALL_THEME_VARS } from "@/lib/theme-vars";
 
 export interface ThemeContextType {
@@ -240,8 +241,8 @@ const DARK_THEME_VARS: Record<string, ThemeVars> = {
   },
 };
 
-const LS_THEME = "support_tool_theme";
-const LS_APPEARANCE = "support_tool_appearance";
+const LS_THEME = "docket_theme";
+const LS_APPEARANCE = "docket_appearance";
 
 export function ThemeProvider({
   children,
@@ -299,8 +300,8 @@ export function ThemeProvider({
       }
 
       const vars = isDark
-        ? (DARK_THEME_VARS[theme] ?? DARK_THEME_VARS.default)
-        : (LIGHT_THEME_VARS[theme] ?? LIGHT_THEME_VARS.default);
+        ? (DARK_THEME_VARS[theme] ?? DARK_THEME_VARS[DEFAULT_THEME])
+        : (LIGHT_THEME_VARS[theme] ?? LIGHT_THEME_VARS[DEFAULT_THEME]);
 
       for (const [key, value] of Object.entries(vars)) {
         root.style.setProperty(key, value);

@@ -1,0 +1,1 @@
+ALTER TABLE "platform_settings" ALTER COLUMN "theme" SET DEFAULT 'ocean';

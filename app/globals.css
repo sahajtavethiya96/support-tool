@@ -6,7 +6,9 @@
 
 * {
   box-sizing: border-box;
-  scrollbar-color: #88bdf2 transparent;
+  /* var(), not a literal — ThemeProvider rewrites --brand-sand per preset, so
+     the scrollbar tracks the active theme instead of pinning one palette. */
+  scrollbar-color: var(--brand-sand) transparent;
   scrollbar-width: thin;
 }
 
@@ -18,7 +20,7 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #88bdf2;
+  background: var(--brand-sand);
   border-radius: 9999px;
 }
 
@@ -114,22 +116,26 @@ body {
 }
 
 :root {
-  /* ── Brand palette defaults (overridden by ThemeProvider) ── */
-  --brand-cream: #bdddfc;
-  --brand-sand: #88bdf2;
-  --brand-stone: #6a89a7;
-  --brand-bark: #384959;
+  /* ── Brand palette defaults (overridden by ThemeProvider) ──
+     These are the `ocean` preset — DEFAULT_THEME in config/platform.ts. They
+     are what renders before ThemeProvider's effect runs, and they are the
+     *only* palette the customer portal ever uses (it has no ThemeProvider),
+     so they must stay in sync with LIGHT_THEME_VARS.ocean. */
+  --brand-cream: #c2e8f5;
+  --brand-sand: #4aadca;
+  --brand-stone: #5b8ea6;
+  --brand-bark: #1a4a5e;
 
   /* ── Page background ──────────────────────── */
-  --page: #bdddfc; /* cream / lightest blue */
+  --page: #c2e8f5; /* cream / lightest blue */
 
   /* Content surface behind cards inside the app shell */
   --surface: #f7f9fb;
 
   /* Soft card/table elevation — visible lift paired with the 1px border */
   --shadow-card:
-    0 4px 12px -4px rgba(56, 73, 89, 0.12),
-    0 2px 4px -2px rgba(56, 73, 89, 0.07);
+    0 4px 12px -4px rgba(26, 74, 94, 0.12),
+    0 2px 4px -2px rgba(26, 74, 94, 0.07);
 
   /* ── Status colours ───────────────────────── */
   --success: oklch(0.45 0.13 145);
@@ -140,23 +146,23 @@ body {
 
   /* ── Shadcn core — mapped to brand palette ── */
   --background: #ffffff;
-  --foreground: #384959; /* bark  */
+  --foreground: #1a4a5e; /* bark  */
   --card: #ffffff;
-  --card-foreground: #384959; /* bark  */
+  --card-foreground: #1a4a5e; /* bark  */
   --popover: #ffffff;
-  --popover-foreground: #384959; /* bark  */
-  --primary: #384959; /* bark  */
+  --popover-foreground: #1a4a5e; /* bark  */
+  --primary: #1a4a5e; /* bark  */
   --primary-foreground: #ffffff;
-  --secondary: #bdddfc; /* cream */
-  --secondary-foreground: #384959; /* bark  */
-  --muted: #bdddfc; /* cream */
-  --muted-foreground: #6a89a7; /* stone */
-  --accent: #bdddfc; /* cream */
-  --accent-foreground: #384959; /* bark  */
+  --secondary: #c2e8f5; /* cream */
+  --secondary-foreground: #1a4a5e; /* bark  */
+  --muted: #c2e8f5; /* cream */
+  --muted-foreground: #5b8ea6; /* stone */
+  --accent: #c2e8f5; /* cream */
+  --accent-foreground: #1a4a5e; /* bark  */
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #88bdf2; /* sand  */
-  --input: #88bdf2; /* sand  */
-  --ring: #384959; /* bark  */
+  --border: #4aadca; /* sand  */
+  --input: #4aadca; /* sand  */
+  --ring: #1a4a5e; /* bark  */
   /* ── Charts — validated categorical palette (light), see docs/dataviz notes ── */
   --chart-1: #2a78d6; /* blue */
   --chart-2: #eb6834; /* orange */
@@ -169,15 +175,15 @@ body {
   --chart-other: #898781; /* overflow bucket, 9th+ series */
   --radius: 0.5rem;
 
-  /* ── Sidebar — bark (deep navy) ────────── */
-  --sidebar: #384959; /* bark  */
-  --sidebar-foreground: #bdddfc; /* cream */
-  --sidebar-primary: #bdddfc; /* cream */
-  --sidebar-primary-foreground: #384959; /* bark  */
-  --sidebar-accent: rgba(189, 221, 252, 0.12);
-  --sidebar-accent-foreground: #bdddfc; /* cream */
-  --sidebar-border: rgba(136, 189, 242, 0.2);
-  --sidebar-ring: #88bdf2; /* sand  */
+  /* ── Sidebar — bark (deep teal) ────────── */
+  --sidebar: #1a4a5e; /* bark  */
+  --sidebar-foreground: #c2e8f5; /* cream */
+  --sidebar-primary: #c2e8f5; /* cream */
+  --sidebar-primary-foreground: #1a4a5e; /* bark  */
+  --sidebar-accent: rgba(194, 232, 245, 0.12);
+  --sidebar-accent-foreground: #c2e8f5; /* cream */
+  --sidebar-border: rgba(74, 173, 202, 0.2);
+  --sidebar-ring: #4aadca; /* sand  */
 }
 
 .dark {
@@ -199,8 +205,9 @@ body {
   --popover-foreground: #f0f2f5;
   --muted-foreground: #8b919e;
 
-  /* ── Brand accent — kept in dark (not grayscale) ── */
-  --primary: #88bdf2; /* sand */
+  /* ── Brand accent — kept in dark (not grayscale) ──
+     Ocean's dark accent, matching DARK_THEME_VARS.ocean (DEFAULT_THEME). */
+  --primary: #4aadca; /* sand */
   --primary-foreground: #0d0f12;
   --secondary: #232830;
   --secondary-foreground: #f0f2f5;
@@ -210,7 +217,7 @@ body {
   --destructive: oklch(0.704 0.191 22.216);
   --border: #272b33;
   --input: #2a2f38;
-  --ring: #88bdf2;
+  --ring: #4aadca;
 
   /* ── Status ────────────────────────────────── */
   --success: oklch(0.65 0.13 145);
@@ -232,12 +239,12 @@ body {
 
   /* ── Sidebar ───────────────────────────────── */
   --sidebar-foreground: #8b919e;
-  --sidebar-primary: #88bdf2;
+  --sidebar-primary: #4aadca;
   --sidebar-primary-foreground: #0d0f12;
   --sidebar-accent: rgba(255, 255, 255, 0.07);
   --sidebar-accent-foreground: #f0f2f5;
   --sidebar-border: rgba(255, 255, 255, 0.07);
-  --sidebar-ring: #88bdf2;
+  --sidebar-ring: #4aadca;
 }
 
 @layer base {

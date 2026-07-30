@@ -6,7 +6,11 @@ import {
   type EmailTemplateType,
   renderEmailPreview,
 } from "@/lib/email-templates";
-import { getPlatformSettings, resolveBrandName, resolveLogoUrl } from "@/lib/settings";
+import {
+  getPlatformSettings,
+  resolveBrandName,
+  resolveDisplayLogoUrl,
+} from "@/lib/settings";
 
 function isValidType(type: string): type is EmailTemplateType {
   return EMAIL_TEMPLATE_TYPES.some((t) => t.type === type);
@@ -56,7 +60,7 @@ export async function POST(
     subject: body.subject ?? null,
     body: body.body,
     brandName: resolveBrandName(settings.brandName),
-    logoUrl: resolveLogoUrl(settings.logoKey, true),
+    logoUrl: resolveDisplayLogoUrl(settings, true),
   });
 
   return NextResponse.json(preview);

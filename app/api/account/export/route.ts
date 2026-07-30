@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
     })),
   };
 
-  const filename = `support-tool-account-export-${current.email.replace(/[^a-z0-9]/gi, "_")}-${new Date().toISOString().slice(0, 10)}.json`;
+  const filename = `docket-account-export-${current.email.replace(/[^a-z0-9]/gi, "_")}-${new Date().toISOString().slice(0, 10)}.json`;
 
   return new NextResponse(JSON.stringify(payload, null, 2), {
     headers: {

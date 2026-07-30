@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { PRODUCT_NAME } from "@/config/platform";
+import { DEFAULT_THEME, LOGO_PATH, PRODUCT_NAME } from "@/config/platform";
 import { platformSettings } from "@/db/schema/settings";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -13,7 +13,7 @@ export async function getPlatformSettings() {
     .limit(1);
   return (
     row ?? {
-      theme: "default",
+      theme: DEFAULT_THEME,
       appearanceMode: "auto" as const,
       // Fresh install: only password is on until an admin explicitly enables
       // magic link/Google from /admin/appearance — matches pnpm create:admin
@@ -34,11 +34,14 @@ export function resolveBrandName(brandName: string | null | undefined): string {
 }
 
 /**
- * The configured logo's serving URL, or null when no logo is set (callers
- * fall back to a text wordmark). `absolute` prefixes the app's base URL —
- * required for email (mirrors how ticketUrl/portalUrl are built in
- * lib/tickets/create-ticket.ts) — omit it for in-app <img> tags, which only
- * need the relative /api/files/... path.
+ * The *uploaded* logo's serving URL, or null when the admin hasn't uploaded
+ * one. `absolute` prefixes the app's base URL — required for email (mirrors
+ * how ticketUrl/portalUrl are built in lib/tickets/create-ticket.ts) — omit it
+ * for in-app <img> tags, which only need the relative /api/files/... path.
+ *
+ * Use this only where "has the admin uploaded a logo?" is the actual question
+ * (the /admin/appearance Upload/Replace/Remove controls). Everywhere the logo
+ * is *displayed*, use resolveDisplayLogoUrl so the bundled default applies.
  */
 export function resolveLogoUrl(
   logoKey: string | null | undefined,
@@ -51,6 +54,35 @@ export function resolveLogoUrl(
   return absolute ? `${env.NEXT_PUBLIC_APP_URL}${path}` : path;
 }
 
+/**
+ * The logo to render in the UI and in emails: the uploaded one when there is
+ * one, otherwise the default that ships in `public/`. Null only when neither
+ * applies, in which case callers fall back to the initials/icon badge.
+ *
+ * The bundled default is a wordmark — it spells out PRODUCT_NAME — so it
+ * stands in only while the brand name is *also* still the default. An admin
+ * who renamed the platform but never uploaded a logo gets the badge rather
+ * than another product's name printed across their portal and emails.
+ *
+ * That test goes through resolveBrandName rather than checking brandName for
+ * null: a row that stores PRODUCT_NAME verbatim (what /admin/appearance saves
+ * if you type the default name back in) is still the default brand, and must
+ * get the default logo too.
+ */
+export function resolveDisplayLogoUrl(
+  settings: { logoKey?: string | null; brandName?: string | null },
+  absolute = false
+): string | null {
+  const uploaded = resolveLogoUrl(settings.logoKey, absolute);
+  if (uploaded) {
+    return uploaded;
+  }
+  if (resolveBrandName(settings.brandName) !== PRODUCT_NAME) {
+    return null;
+  }
+  return absolute ? `${env.NEXT_PUBLIC_APP_URL}${LOGO_PATH}` : LOGO_PATH;
+}
+
 /** Brand name + absolute logo URL for outgoing emails. */
 export async function getEmailBranding(): Promise<{
   productName: string;
@@ -59,6 +91,6 @@ export async function getEmailBranding(): Promise<{
   const settings = await getPlatformSettings();
   return {
     productName: resolveBrandName(settings.brandName),
-    logoUrl: resolveLogoUrl(settings.logoKey, true),
+    logoUrl: resolveDisplayLogoUrl(settings, true),
   };
 }
