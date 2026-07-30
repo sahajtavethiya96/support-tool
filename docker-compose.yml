@@ -9,6 +9,15 @@
 #
 # The one-shot `migrate` service runs DB migrations + seeds before app/worker start.
 #
+# Don't want to build at all? Point the three services at the prebuilt image:
+#
+#   SUPPORT_TOOL_IMAGE=ghcr.io/sahajtavethiya96/support-tool:latest docker compose pull
+#   SUPPORT_TOOL_IMAGE=ghcr.io/sahajtavethiya96/support-tool:latest docker compose up -d
+#
+# (or set SUPPORT_TOOL_IMAGE in .env). The published image is built WITHOUT the
+# NEXT_PUBLIC_* Pusher values below — those are baked into the browser bundle, so
+# if you use Pusher you must build locally instead of pulling.
+#
 # NEXT_PUBLIC_* vars (Pusher Beams/Channels) are read from .env automatically at
 # build time via the `args:` below — no need to pass --build-arg by hand. If you
 # add/change one of those values in .env, you MUST rebuild for it to take effect
@@ -38,7 +47,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: ${SUPPORT_TOOL_IMAGE:-support-tool:latest}
     command: pnpm setup
     env_file: .env
     depends_on:
@@ -53,7 +62,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: ${SUPPORT_TOOL_IMAGE:-support-tool:latest}
     command: pnpm start
     env_file: .env
     expose:
@@ -74,7 +83,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: ${SUPPORT_TOOL_IMAGE:-support-tool:latest}
     command: pnpm worker:start
     env_file: .env
     volumes:

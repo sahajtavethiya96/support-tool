@@ -24,7 +24,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: ${SUPPORT_TOOL_IMAGE:-support-tool:latest}
     command: pnpm setup
     env_file: .env
     restart: "no"
@@ -36,7 +36,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: ${SUPPORT_TOOL_IMAGE:-support-tool:latest}
     command: pnpm start
     env_file: .env
     ports:
@@ -55,7 +55,7 @@ services:
         NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID: ${NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID:-}
         NEXT_PUBLIC_PUSHER_KEY: ${NEXT_PUBLIC_PUSHER_KEY:-}
         NEXT_PUBLIC_PUSHER_CLUSTER: ${NEXT_PUBLIC_PUSHER_CLUSTER:-}
-    image: support-tool:latest
+    image: ${SUPPORT_TOOL_IMAGE:-support-tool:latest}
     command: pnpm worker:start
     env_file: .env
     volumes:

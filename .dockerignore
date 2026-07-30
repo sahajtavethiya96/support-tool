@@ -1,16 +1,72 @@
+# Everything here is excluded from the build context, which makes `docker build`
+# faster (less to upload to the daemon) AND keeps the shipped image small — the
+# runner stage does `COPY . .`, so anything listed here never lands in the image.
+#
+# Careful before adding entries: the runtime image genuinely needs app/,
+# components/, lib/, db/, scripts/, config/, public/, types/ and the tsconfig —
+# the pg-boss worker and drizzle migrations run from source via tsx.
+
+# ── Build output & installed deps (rebuilt inside the image) ──────────────────
 node_modules
+**/node_modules
 .next
+out
+build
+dist
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# ── VCS & CI ──────────────────────────────────────────────────────────────────
 .git
+.gitignore
+.gitattributes
+.github
+.husky
+
+# ── Secrets and local env — must never be baked into a published image ───────
 .env
-.env.local
-.env*.local
+.env.*
+!.env.example
+!.env.docker.example
 *.pem
+*.key
+secrets/
+
+# ── Docker's own files (changing them shouldn't bust the context) ─────────────
+Dockerfile
+Dockerfile.*
+docker-compose*.yml
+.dockerignore
+
+# ── Local dev data ────────────────────────────────────────────────────────────
+uploads
+.krova-postgres
+pgdata
+*.sqlite
+*.sqlite3
+
+# ── Editor / OS noise ─────────────────────────────────────────────────────────
+.vscode
+.idea
 .DS_Store
+Thumbs.db
+*.swp
+
+# ── Logs & coverage ───────────────────────────────────────────────────────────
+coverage
+.nyc_output
+*.log
 npm-debug.log*
 pnpm-debug.log*
-coverage
-.krova-postgres
-tsconfig.tsbuildinfo
-uploads
-Dockerfile
-docker-compose.yml
+yarn-error.log*
+
+# ── Docs & repo meta: not read at runtime (OpenAPI specs are code-generated) ──
+docs
+examples
+*.md
+!README.md
+# LICENSE is deliberately NOT ignored — an MIT image should carry its licence.
+
+# ── Tooling configs only needed at lint/format time ───────────────────────────
+biome.jsonc
+.claude
