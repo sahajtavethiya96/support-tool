@@ -2,7 +2,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
-import { createWebhookEndpoint, listWebhookEndpoints } from "@/lib/webhooks/service";
+import {
+  createWebhookEndpoint,
+  listWebhookEndpoints,
+} from "@/lib/webhooks/service";
 
 // GET /api/admin/webhooks — list endpoints (never returns the secret)
 export async function GET(request: NextRequest) {

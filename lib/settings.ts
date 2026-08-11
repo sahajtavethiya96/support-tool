@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
-import { DEFAULT_THEME, LOGO_PATH, PRODUCT_NAME } from "@/config/platform";
+import { PRODUCT_NAME } from "@/config/platform";
 import { platformSettings } from "@/db/schema/settings";
 import { db } from "@/lib/db";
+import { DEFAULT_EMAIL_ACCENT } from "@/lib/email/components/layout";
 import { env } from "@/lib/env";
 import { storage } from "@/lib/storage";
 
@@ -13,7 +14,7 @@ export async function getPlatformSettings() {
     .limit(1);
   return (
     row ?? {
-      theme: DEFAULT_THEME,
+      theme: "default",
       appearanceMode: "auto" as const,
       // Fresh install: only password is on until an admin explicitly enables
       // magic link/Google from /admin/appearance — matches pnpm create:admin
@@ -24,6 +25,7 @@ export async function getPlatformSettings() {
       ticketEmailNotificationsEnabled: true,
       brandName: null as string | null,
       logoKey: null as string | null,
+      emailAccentColor: null as string | null,
     }
   );
 }
@@ -33,16 +35,9 @@ export function resolveBrandName(brandName: string | null | undefined): string {
   return brandName?.trim() ? brandName.trim() : PRODUCT_NAME;
 }
 
-/**
- * The *uploaded* logo's serving URL, or null when the admin hasn't uploaded
- * one. `absolute` prefixes the app's base URL — required for email (mirrors
- * how ticketUrl/portalUrl are built in lib/tickets/create-ticket.ts) — omit it
- * for in-app <img> tags, which only need the relative /api/files/... path.
- *
- * Use this only where "has the admin uploaded a logo?" is the actual question
- * (the /admin/appearance Upload/Replace/Remove controls). Everywhere the logo
- * is *displayed*, use resolveDisplayLogoUrl so the bundled default applies.
- */
+/** The configured logo's serving URL, or null when unset (callers fall back to a
+ * text wordmark). `absolute` prefixes the base URL and is required for email;
+ * omit it for in-app <img> tags, which need only the relative path. */
 export function resolveLogoUrl(
   logoKey: string | null | undefined,
   absolute = false
@@ -54,43 +49,23 @@ export function resolveLogoUrl(
   return absolute ? `${env.NEXT_PUBLIC_APP_URL}${path}` : path;
 }
 
-/**
- * The logo to render in the UI and in emails: the uploaded one when there is
- * one, otherwise the default that ships in `public/`. Null only when neither
- * applies, in which case callers fall back to the initials/icon badge.
- *
- * The bundled default is a wordmark — it spells out PRODUCT_NAME — so it
- * stands in only while the brand name is *also* still the default. An admin
- * who renamed the platform but never uploaded a logo gets the badge rather
- * than another product's name printed across their portal and emails.
- *
- * That test goes through resolveBrandName rather than checking brandName for
- * null: a row that stores PRODUCT_NAME verbatim (what /admin/appearance saves
- * if you type the default name back in) is still the default brand, and must
- * get the default logo too.
- */
-export function resolveDisplayLogoUrl(
-  settings: { logoKey?: string | null; brandName?: string | null },
-  absolute = false
-): string | null {
-  const uploaded = resolveLogoUrl(settings.logoKey, absolute);
-  if (uploaded) {
-    return uploaded;
-  }
-  if (resolveBrandName(settings.brandName) !== PRODUCT_NAME) {
-    return null;
-  }
-  return absolute ? `${env.NEXT_PUBLIC_APP_URL}${LOGO_PATH}` : LOGO_PATH;
+/** The configured email accent color (hex), or the built-in default when unset. */
+export function resolveEmailAccentColor(
+  accentColor: string | null | undefined
+): string {
+  return accentColor?.trim() || DEFAULT_EMAIL_ACCENT;
 }
 
-/** Brand name + absolute logo URL for outgoing emails. */
+/** Brand name + absolute logo URL + accent color for outgoing emails. */
 export async function getEmailBranding(): Promise<{
   productName: string;
   logoUrl: string | null;
+  accentColor: string;
 }> {
   const settings = await getPlatformSettings();
   return {
     productName: resolveBrandName(settings.brandName),
-    logoUrl: resolveDisplayLogoUrl(settings, true),
+    logoUrl: resolveLogoUrl(settings.logoKey, true),
+    accentColor: resolveEmailAccentColor(settings.emailAccentColor),
   };
 }

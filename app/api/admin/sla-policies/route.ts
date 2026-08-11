@@ -9,20 +9,18 @@ import { db } from "@/lib/db";
 import { getTicketCategories, getTicketPriorities } from "@/lib/ticket-config";
 
 interface PolicyBody {
-  name?: string;
-  priority?: string | null;
   category?: string | null;
   firstResponseMinutes?: number;
-  nextResponseMinutes?: number;
-  resolutionMinutes?: number;
   isDefault?: boolean;
+  name?: string;
+  nextResponseMinutes?: number;
+  priority?: string | null;
+  resolutionMinutes?: number;
 }
 
 /** Validates the shared fields of a create/update body. Returns either the
  * normalized values or an error response to return as-is. */
-async function validatePolicyBody(
-  body: PolicyBody
-): Promise<
+async function validatePolicyBody(body: PolicyBody): Promise<
   | {
       ok: true;
       name: string;
@@ -69,7 +67,8 @@ async function validatePolicyBody(
   if (body.isDefault && (priority || category)) {
     return {
       ok: false,
-      error: "Only an unscoped (Any priority / Any category) policy can be the default.",
+      error:
+        "Only an unscoped (Any priority / Any category) policy can be the default.",
     };
   }
 
@@ -125,7 +124,10 @@ export async function POST(request: NextRequest) {
   );
   if (scopeTaken) {
     return NextResponse.json(
-      { error: "A policy with this exact priority/category scope already exists." },
+      {
+        error:
+          "A policy with this exact priority/category scope already exists.",
+      },
       { status: 400 }
     );
   }

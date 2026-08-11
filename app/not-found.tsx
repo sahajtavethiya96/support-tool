@@ -1,5 +1,8 @@
+import {
+  ArrowLeftIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { MagnifyingGlassIcon, ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr";
 import { NotFoundRecovery } from "@/components/common/not-found-recovery";
 
 export const metadata = { title: "Page not found" };
@@ -19,8 +22,8 @@ export default function NotFound() {
           have expired.
         </p>
         <Link
-          href="/"
           className="mt-6 inline-flex items-center gap-1.5 text-sm text-stone underline underline-offset-4 hover:text-bark transition-colors"
+          href="/"
         >
           <ArrowLeftIcon className="size-3.5" />
           Back to home

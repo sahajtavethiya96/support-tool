@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { ticketCustomFields } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
@@ -48,7 +48,10 @@ export async function PATCH(
   if (body.label !== undefined) {
     const label = body.label.trim();
     if (!label) {
-      return NextResponse.json({ error: "Label is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Label is required." },
+        { status: 400 }
+      );
     }
     updateData.label = label;
   }
@@ -115,7 +118,11 @@ export async function DELETE(
   const { id } = await params;
 
   const [existing] = await db
-    .select({ id: ticketCustomFields.id, key: ticketCustomFields.key, label: ticketCustomFields.label })
+    .select({
+      id: ticketCustomFields.id,
+      key: ticketCustomFields.key,
+      label: ticketCustomFields.label,
+    })
     .from(ticketCustomFields)
     .where(eq(ticketCustomFields.id, id))
     .limit(1);

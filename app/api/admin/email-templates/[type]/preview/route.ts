@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { requireAdminFromRequest } from "@/lib/authz";
 import {
   EMAIL_TEMPLATE_TYPES,
@@ -9,7 +9,8 @@ import {
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveDisplayLogoUrl,
+  resolveEmailAccentColor,
+  resolveLogoUrl,
 } from "@/lib/settings";
 
 function isValidType(type: string): type is EmailTemplateType {
@@ -60,7 +61,8 @@ export async function POST(
     subject: body.subject ?? null,
     body: body.body,
     brandName: resolveBrandName(settings.brandName),
-    logoUrl: resolveDisplayLogoUrl(settings, true),
+    logoUrl: resolveLogoUrl(settings.logoKey, true),
+    accentColor: resolveEmailAccentColor(settings.emailAccentColor),
   });
 
   return NextResponse.json(preview);

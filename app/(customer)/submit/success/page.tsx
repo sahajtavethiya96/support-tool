@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveDisplayLogoUrl,
+  resolveLogoUrl,
 } from "@/lib/settings";
 
 interface Props {
@@ -16,7 +16,7 @@ export default async function SubmitSuccessPage({ searchParams }: Props) {
   const { ticket, email } = await searchParams;
   const settings = await getPlatformSettings();
   const brandName = resolveBrandName(settings.brandName);
-  const logoUrl = resolveDisplayLogoUrl(settings);
+  const logoUrl = resolveLogoUrl(settings.logoKey);
 
   return (
     <div className="min-h-screen bg-public">

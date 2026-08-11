@@ -1,11 +1,10 @@
-import { createHmac } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { Job } from "pg-boss";
 import { webhookDeliveries, webhookEndpoints } from "@/db/schema";
+import { decryptSecret, signWebhookPayload } from "@/lib/crypto";
 import { db } from "@/lib/db";
-import { decryptSecret } from "@/lib/webhooks/crypto";
 import { enqueueJob } from "@/lib/worker/enqueue";
-import { type WebhookSendPayload, JOB_NAMES } from "@/lib/worker/job-types";
+import { JOB_NAMES, type WebhookSendPayload } from "@/lib/worker/job-types";
 
 // Longer than email's [60, 300, 900] — a third-party server outage plausibly
 // outlasts an SMTP hiccup. 1m / 5m / 30m / 2h.
@@ -136,9 +135,7 @@ async function sendSignedWebhook(
 ): Promise<number> {
   const body = JSON.stringify(delivery.payload);
   const timestamp = Math.floor(Date.now() / 1000);
-  const signature = createHmac("sha256", secret)
-    .update(`${timestamp}.${body}`)
-    .digest("hex");
+  const signature = signWebhookPayload(secret, timestamp, body);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

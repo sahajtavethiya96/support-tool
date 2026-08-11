@@ -2,7 +2,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
-import { deleteWebhookEndpoint, updateWebhookEndpoint } from "@/lib/webhooks/service";
+import {
+  deleteWebhookEndpoint,
+  updateWebhookEndpoint,
+} from "@/lib/webhooks/service";
 
 // PATCH /api/admin/webhooks/:id — partial update. Never touches the secret.
 export async function PATCH(

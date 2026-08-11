@@ -1,13 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
 
-// Stateless, signed access token that grants a customer a view of *all* tickets
-// belonging to their email address (the "My Tickets" list page). Unlike the
-// per-ticket `customerToken`, this is scoped to an email and carries an expiry,
-// so leaked links stop working after `MY_TICKETS_TOKEN_TTL_SECONDS`.
-//
-// Format: base64url(payload) + "." + base64url(hmacSHA256(payload))
-// where payload = `${emailLower}:${expEpochSeconds}`.
+// Stateless signed token granting a customer the "My Tickets" view of every
+// ticket on their email. Unlike the per-ticket `customerToken` it is scoped to an
+// email and expires, so leaked links die after MY_TICKETS_TOKEN_TTL_SECONDS.
+// Format: base64url(payload).base64url(hmacSHA256(payload)), payload `email:exp`.
 
 const MY_TICKETS_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
@@ -20,7 +17,9 @@ function base64url(input: Buffer | string): string {
 }
 
 function sign(payload: string): string {
-  return base64url(createHmac("sha256", env.APP_SECRET).update(payload).digest());
+  return base64url(
+    createHmac("sha256", env.APP_SECRET).update(payload).digest()
+  );
 }
 
 /** Issue a signed "My Tickets" token for the given email. */
@@ -31,15 +30,17 @@ export function signEmailToken(email: string): string {
   return `${base64url(payload)}.${sign(payload)}`;
 }
 
-/**
- * Verify a "My Tickets" token. Returns the normalized email on success, or
- * `null` if the token is malformed, tampered with, or expired.
- */
+/** Verify a "My Tickets" token. Returns the normalized email, or null if it is
+ * malformed, tampered with, or expired. */
 export function verifyEmailToken(token: string): string | null {
-  if (!token || !token.includes(".")) return null;
+  if (!token?.includes(".")) {
+    return null;
+  }
 
   const [encodedPayload, providedSig] = token.split(".");
-  if (!encodedPayload || !providedSig) return null;
+  if (!encodedPayload || !providedSig) {
+    return null;
+  }
 
   let payload: string;
   try {
@@ -51,14 +52,22 @@ export function verifyEmailToken(token: string): string | null {
   const expectedSig = sign(payload);
   const a = Buffer.from(providedSig);
   const b = Buffer.from(expectedSig);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    return null;
+  }
 
   const sep = payload.lastIndexOf(":");
-  if (sep === -1) return null;
+  if (sep === -1) {
+    return null;
+  }
   const email = payload.slice(0, sep);
   const exp = Number(payload.slice(sep + 1));
-  if (!email || !Number.isFinite(exp)) return null;
-  if (exp < Math.floor(Date.now() / 1000)) return null;
+  if (!email || !Number.isFinite(exp)) {
+    return null;
+  }
+  if (exp < Math.floor(Date.now() / 1000)) {
+    return null;
+  }
 
   return email;
 }

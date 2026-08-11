@@ -9,17 +9,10 @@ export async function getCurrentSession() {
   return auth.api.getSession({ headers: await headers() });
 }
 
-// Same as getCurrentSession(), but bypasses Better Auth's `session.cookieCache`
-// and re-reads the session from the database.
-//
-// The cache is a signed cookie that stands in for a DB row for up to 60s. It
-// keeps standing in even when the row it describes is gone — the classic case
-// being an install pointed at a fresh database while the browser still holds
-// cookies from the old one. A cached-only session makes the sign-in guards
-// ("already signed in? → /post-auth") disagree with /post-auth's real user
-// lookup, and the two bounce the browser between /login and /post-auth forever.
-// Anywhere a stale session would send the user somewhere that sends them
-// straight back must use this, not the cached read.
+// getCurrentSession(), but bypassing Better Auth's cookieCache to re-read from
+// the DB. That cache stands in for a row for 60s — including after the row is
+// gone, e.g. a fresh database behind old cookies — which makes the sign-in
+// guards and /post-auth disagree and bounce the browser between them forever.
 export async function getVerifiedSession() {
   return auth.api.getSession({
     headers: await headers(),
@@ -29,7 +22,9 @@ export async function getVerifiedSession() {
 
 export async function requireSession() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login");
+  if (!session) {
+    redirect("/login");
+  }
   return session;
 }
 
@@ -45,7 +40,9 @@ export type SessionUser = {
 export async function getSessionUser(): Promise<SessionUser | null> {
   const h = await headers();
   const id = h.get("x-user-id");
-  if (!id) return null;
+  if (!id) {
+    return null;
+  }
   return {
     id,
     name: h.get("x-user-name") ?? "",
@@ -56,22 +53,34 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
 export async function requireAgent(): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
-  if (user.role !== AGENT_ROLE && user.role !== ADMIN_ROLE) redirect("/login");
+  if (!user) {
+    redirect("/login");
+  }
+  if (user.role !== AGENT_ROLE && user.role !== ADMIN_ROLE) {
+    redirect("/login");
+  }
   return user;
 }
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
-  if (user.role !== ADMIN_ROLE) redirect("/tickets");
+  if (!user) {
+    redirect("/login");
+  }
+  if (user.role !== ADMIN_ROLE) {
+    redirect("/tickets");
+  }
   return user;
 }
 
 // For use inside API route handlers — reads from the request object directly.
-export function getSessionUserFromRequest(request: Request): SessionUser | null {
+export function getSessionUserFromRequest(
+  request: Request
+): SessionUser | null {
   const id = request.headers.get("x-user-id");
-  if (!id) return null;
+  if (!id) {
+    return null;
+  }
   return {
     id,
     name: request.headers.get("x-user-name") ?? "",

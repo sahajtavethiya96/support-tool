@@ -396,7 +396,7 @@ user_ticket_table_prefs
 
 ## Scaffold Tables (already exist)
 
-These are provided by the KROVA scaffold and do not need to be created:
+These already exist in the base schema and do not need to be created:
 
 | Table | Purpose |
 |-------|---------|

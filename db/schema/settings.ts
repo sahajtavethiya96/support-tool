@@ -2,28 +2,30 @@ import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const platformSettings = pgTable("platform_settings", {
   id: text("id").primaryKey().default("default"),
-  // Literal rather than DEFAULT_THEME from @/config/platform: drizzle-kit
-  // parses this file standalone to generate migrations. Keep the two in sync.
-  theme: text("theme").notNull().default("ocean"),
+  theme: text("theme").notNull().default("default"),
   appearanceMode: text("appearance_mode").notNull().default("auto"),
   // White-label branding — null means "use the PRODUCT_NAME/wordmark default".
   brandName: text("brand_name"),
   logoKey: text("logo_key"),
-  // Per-method sign-in toggles. Fresh install: only password is on — an
-  // admin explicitly enables magic link/Google from /admin/appearance.
-  // Google also requires env credentials to be configured regardless of
-  // this flag.
+  // Accent color (hex) used for buttons/links/highlights in outgoing emails —
+  // null means "use the built-in default (#384959)". Body text and headings
+  // stay a fixed neutral dark regardless, for guaranteed readability.
+  emailAccentColor: text("email_accent_color"),
+  // Per-method sign-in toggles. A fresh install has only password on; an admin
+  // enables magic link/Google from /admin/appearance. Google additionally needs
+  // credentials configured, regardless of this flag.
   passwordLoginEnabled: boolean("password_login_enabled").notNull().default(true),
   magicLinkEnabled: boolean("magic_link_enabled").notNull().default(false),
   googleLoginEnabled: boolean("google_login_enabled").notNull().default(false),
-  // Ticket lifecycle emails (created/replied/closed/status-changed) sent by
-  // Docket's own SMTP. Teams that consume the same events via outbound
-  // webhooks and send their own emails from their backend can turn this off
-  // to avoid duplicate notifications to the customer. Does not affect
-  // agent/admin auth emails (magic link, password reset, invites) — those
-  // always send regardless of this flag.
+  // Ticket lifecycle emails sent by Docket's own SMTP. Teams that consume the
+  // same events via outbound webhooks and mail from their own backend turn this
+  // off to avoid duplicates. Auth emails always send, regardless of this flag.
   ticketEmailNotificationsEnabled: boolean("ticket_email_notifications_enabled")
     .notNull()
     .default(true),
+  // Set only once the wizard's Integrations step is finished or skipped. Null
+  // means the admin account exists but the wizard doesn't, so `/setup` resumes
+  // rather than treating setup as done — see isSetupComplete vs hasAdminUser.
+  setupCompletedAt: timestamp("setup_completed_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

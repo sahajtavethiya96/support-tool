@@ -1,8 +1,8 @@
 export interface WebhookEventDefinition {
-  value: string;
-  label: string;
-  description: string;
   defaultEnabled: boolean;
+  description: string;
+  label: string;
+  value: string;
 }
 
 // The full catalog of events an endpoint can subscribe to. `defaultEnabled`

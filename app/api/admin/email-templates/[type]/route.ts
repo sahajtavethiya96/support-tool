@@ -1,12 +1,12 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { audit } from "@/lib/audit";
+import { requireAdminFromRequest } from "@/lib/authz";
 import {
   EMAIL_TEMPLATE_TYPES,
   type EmailTemplateType,
   setEmailTemplate,
 } from "@/lib/email-templates";
-import { audit } from "@/lib/audit";
-import { requireAdminFromRequest } from "@/lib/authz";
 
 function isValidType(type: string): type is EmailTemplateType {
   return EMAIL_TEMPLATE_TYPES.some((t) => t.type === type);

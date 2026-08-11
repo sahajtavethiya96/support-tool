@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveDisplayLogoUrl,
+  resolveLogoUrl,
 } from "@/lib/settings";
 import { getTicketCategories, getTicketStatuses } from "@/lib/ticket-config";
 import { COLOR_BADGE } from "@/lib/tickets";
@@ -28,7 +28,11 @@ export default async function MyTicketsListPage({ params }: Props) {
   }
 
   const [[customer], statuses, categories, settings] = await Promise.all([
-    db.select({ id: customers.id }).from(customers).where(eq(customers.email, email)).limit(1),
+    db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(eq(customers.email, email))
+      .limit(1),
     getTicketStatuses(),
     getTicketCategories(),
     getPlatformSettings(),
@@ -50,7 +54,7 @@ export default async function MyTicketsListPage({ params }: Props) {
         .orderBy(desc(tickets.createdAt))
     : [];
   const brandName = resolveBrandName(settings.brandName);
-  const logoUrl = resolveDisplayLogoUrl(settings);
+  const logoUrl = resolveLogoUrl(settings.logoKey);
 
   const statusMap = Object.fromEntries(statuses.map((s) => [s.slug, s]));
   const categoryMap = Object.fromEntries(categories.map((c) => [c.slug, c]));

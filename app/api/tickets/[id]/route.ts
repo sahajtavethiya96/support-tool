@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { ADMIN_ROLE } from "@/config/platform";
-import { customers, ticketActivity, ticketAttachments, tickets } from "@/db/schema";
+import {
+  customers,
+  ticketActivity,
+  ticketAttachments,
+  tickets,
+} from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -15,7 +20,10 @@ import {
   getTicketStatuses,
 } from "@/lib/ticket-config";
 import { notifyTicketStatusChange } from "@/lib/tickets/notify-status-change";
-import { dispatchWebhookEvent, ticketPayloadData } from "@/lib/webhooks/dispatch";
+import {
+  dispatchWebhookEvent,
+  ticketPayloadData,
+} from "@/lib/webhooks/dispatch";
 
 async function requireAgentSession(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });

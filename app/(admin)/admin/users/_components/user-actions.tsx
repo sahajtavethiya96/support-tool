@@ -33,18 +33,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { ADMIN_ROLE, AGENT_ROLE } from "@/config/platform";
 
 interface Props {
-  userId: string;
-  userName: string;
-  userEmail: string;
-  userRole: string;
-  /**
-   * Backed by `user.banned`. Surfaced as "deactivated" throughout the UI —
-   * off-boarding a colleague is the common case, not a punishment. The column
-   * name is left alone because Better Auth's Admin Plugin owns it.
-   */
-  userDeactivated: boolean;
   isCurrentUser: boolean;
   passwordResetEnabled: boolean;
+  /** Backed by `user.banned` but surfaced as "deactivated" everywhere, since
+   * off-boarding a colleague is the common case, not punishment. The column name
+   * stays as-is because Better Auth's Admin Plugin owns it. */
+  userDeactivated: boolean;
+  userEmail: string;
+  userId: string;
+  userName: string;
+  userRole: string;
 }
 
 export function UserActions({
@@ -84,7 +82,10 @@ export function UserActions({
   const [resetError, setResetError] = useState<string | null>(null);
 
   async function handleRoleChange() {
-    if (selectedRole === userRole) { setRoleOpen(false); return; }
+    if (selectedRole === userRole) {
+      setRoleOpen(false);
+      return;
+    }
     setRoleLoading(true);
     setRoleError(null);
     try {
@@ -101,7 +102,9 @@ export function UserActions({
         return;
       }
       setRoleOpen(false);
-      toast.success(`${userName} is now ${selectedRole === ADMIN_ROLE ? "an admin" : "an agent"}.`);
+      toast.success(
+        `${userName} is now ${selectedRole === ADMIN_ROLE ? "an admin" : "an agent"}.`
+      );
       router.refresh();
     } catch {
       setRoleError("Network error.");
@@ -241,7 +244,7 @@ export function UserActions({
         <DropdownMenuTrigger asChild>
           <Button
             aria-label={`Actions for ${userName}`}
-            className="size-7 p-0 border-border text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="size-7 p-0 border-base-300 text-base-content-muted hover:bg-base-300 hover:text-base-content"
             size="sm"
             variant="outline"
           >
@@ -250,7 +253,11 @@ export function UserActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
-            onSelect={() => { setSelectedRole(userRole); setRoleError(null); setRoleOpen(true); }}
+            onSelect={() => {
+              setSelectedRole(userRole);
+              setRoleError(null);
+              setRoleOpen(true);
+            }}
           >
             <UserGearIcon className="size-4" />
             Change Role
@@ -277,7 +284,10 @@ export function UserActions({
               separator because it is the rare, irreversible erasure path. */}
           {userDeactivated ? (
             <DropdownMenuItem
-              onSelect={() => { setDeactivateError(null); setDeactivateOpen(true); }}
+              onSelect={() => {
+                setDeactivateError(null);
+                setDeactivateOpen(true);
+              }}
             >
               <UserPlusIcon className="size-4" />
               Reactivate
@@ -299,7 +309,11 @@ export function UserActions({
           <DropdownMenuSeparator />
 
           <DropdownMenuItem
-            onSelect={() => { setDeleteEmail(""); setDeleteError(null); setDeleteOpen(true); }}
+            onSelect={() => {
+              setDeleteEmail("");
+              setDeleteError(null);
+              setDeleteOpen(true);
+            }}
             variant="destructive"
           >
             <TrashIcon className="size-4" />
@@ -309,34 +323,35 @@ export function UserActions({
       </DropdownMenu>
 
       {/* Change Role Dialog */}
-      <Dialog open={roleOpen} onOpenChange={setRoleOpen}>
+      <Dialog onOpenChange={setRoleOpen} open={roleOpen}>
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Change Role</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Set the role for <strong className="text-foreground">{userName}</strong>
+            <DialogTitle className="text-base-content">Change Role</DialogTitle>
+            <DialogDescription className="text-base-content-muted">
+              Set the role for{" "}
+              <strong className="text-base-content">{userName}</strong>
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2 py-1">
             <button
-              type="button"
-              onClick={() => setSelectedRole(AGENT_ROLE)}
               className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
                 selectedRole === AGENT_ROLE
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border text-foreground hover:bg-accent"
+                  ? "bg-primary text-primary-content border-primary"
+                  : "border-base-300 text-base-content hover:bg-base-300"
               }`}
+              onClick={() => setSelectedRole(AGENT_ROLE)}
+              type="button"
             >
               Agent
             </button>
             <button
-              type="button"
-              onClick={() => setSelectedRole(ADMIN_ROLE)}
               className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
                 selectedRole === ADMIN_ROLE
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border text-foreground hover:bg-accent"
+                  ? "bg-primary text-primary-content border-primary"
+                  : "border-base-300 text-base-content hover:bg-base-300"
               }`}
+              onClick={() => setSelectedRole(ADMIN_ROLE)}
+              type="button"
             >
               Admin
             </button>
@@ -344,17 +359,17 @@ export function UserActions({
           {roleError && <p className="text-xs text-red-600">{roleError}</p>}
           <DialogFooter className="gap-2">
             <Button
-              variant="outline"
-              className="border-border text-foreground"
-              onClick={() => setRoleOpen(false)}
+              className="border-base-300 text-base-content"
               disabled={roleLoading}
+              onClick={() => setRoleOpen(false)}
+              variant="outline"
             >
               Cancel
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={handleRoleChange}
+              className="bg-primary hover:bg-primary/90 text-primary-content"
               disabled={roleLoading}
+              onClick={handleRoleChange}
             >
               {roleLoading ? "Saving…" : "Save"}
             </Button>
@@ -363,13 +378,13 @@ export function UserActions({
       </Dialog>
 
       {/* Deactivate / Reactivate Dialog */}
-      <Dialog open={deactivateOpen} onOpenChange={setDeactivateOpen}>
+      <Dialog onOpenChange={setDeactivateOpen} open={deactivateOpen}>
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">
+            <DialogTitle className="text-base-content">
               {userDeactivated ? "Reactivate User" : "Deactivate User"}
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
+            <DialogDescription className="text-base-content-muted">
               {userDeactivated
                 ? `Restore sign-in access for ${userName}. They become assignable again and will start receiving notifications.`
                 : `${userName} will be signed out immediately and can no longer sign in or be assigned new tickets. Their existing tickets stay assigned to them and their reply history is unchanged. Reversible at any time.`}
@@ -377,54 +392,72 @@ export function UserActions({
           </DialogHeader>
           {!userDeactivated && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Reason (optional)</Label>
+              <Label className="text-xs text-base-content-muted">
+                Reason (optional)
+              </Label>
               <Textarea
-                value={deactivateReason}
+                className="resize-none"
                 onChange={(e) => setDeactivateReason(e.target.value)}
                 placeholder="e.g. Left the company"
-                className="resize-none"
                 rows={2}
+                value={deactivateReason}
               />
             </div>
           )}
-          {deactivateError && <p className="text-xs text-red-600">{deactivateError}</p>}
+          {deactivateError && (
+            <p className="text-xs text-red-600">{deactivateError}</p>
+          )}
           <DialogFooter className="gap-2">
             <Button
-              variant="outline"
-              className="border-border text-foreground"
-              onClick={() => setDeactivateOpen(false)}
+              className="border-base-300 text-base-content"
               disabled={deactivateLoading}
+              onClick={() => setDeactivateOpen(false)}
+              variant="outline"
             >
               Cancel
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={userDeactivated ? handleReactivate : handleDeactivate}
+              className="bg-primary hover:bg-primary/90 text-primary-content"
               disabled={deactivateLoading}
+              onClick={userDeactivated ? handleReactivate : handleDeactivate}
             >
               {deactivateLoading
-                ? userDeactivated ? "Reactivating…" : "Deactivating…"
-                : userDeactivated ? "Reactivate" : "Deactivate"}
+                ? userDeactivated
+                  ? "Reactivating…"
+                  : "Deactivating…"
+                : userDeactivated
+                  ? "Reactivate"
+                  : "Deactivate"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Delete Dialog */}
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <Dialog onOpenChange={setDeleteOpen} open={deleteOpen}>
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Delete Permanently?</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Erases <strong className="text-foreground">{userName}</strong> from the platform. Their assigned tickets become unassigned, and their name is replaced with &ldquo;Deleted user&rdquo; on every reply, note, and activity entry they left behind. This cannot be undone.
+            <DialogTitle className="text-base-content">
+              Delete Permanently?
+            </DialogTitle>
+            <DialogDescription className="text-base-content-muted">
+              Erases <strong className="text-base-content">{userName}</strong>{" "}
+              from the platform. Their assigned tickets become unassigned, and
+              their name is replaced with &ldquo;Deleted user&rdquo; on every
+              reply, note, and activity entry they left behind. This cannot be
+              undone.
             </DialogDescription>
           </DialogHeader>
-          <p className="rounded-md bg-accent px-3 py-2 text-xs text-muted-foreground">
-            Off-boarding someone? <strong className="text-foreground">Deactivate</strong> instead — it revokes access but keeps their ticket history readable.
+          <p className="rounded-md bg-base-300 px-3 py-2 text-xs text-base-content-muted">
+            Off-boarding someone?{" "}
+            <strong className="text-base-content">Deactivate</strong> instead —
+            it revokes access but keeps their ticket history readable.
           </p>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">
-              Type <span className="font-mono text-foreground">{userEmail}</span> to confirm
+            <Label className="text-xs text-base-content-muted">
+              Type{" "}
+              <span className="font-mono text-base-content">{userEmail}</span>{" "}
+              to confirm
             </Label>
             <Input
               autoComplete="off"
@@ -437,17 +470,17 @@ export function UserActions({
           {deleteError && <p className="text-xs text-red-600">{deleteError}</p>}
           <DialogFooter className="gap-2">
             <Button
-              variant="outline"
-              className="border-border text-foreground"
-              onClick={() => setDeleteOpen(false)}
+              className="border-base-300 text-base-content"
               disabled={deleteLoading}
+              onClick={() => setDeleteOpen(false)}
+              variant="outline"
             >
               Cancel
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700 text-white"
-              onClick={handleDelete}
               disabled={deleteLoading || deleteEmail !== userEmail}
+              onClick={handleDelete}
             >
               {deleteLoading ? "Deleting…" : "Delete User"}
             </Button>
@@ -456,50 +489,62 @@ export function UserActions({
       </Dialog>
 
       {/* Reset Password Dialog */}
-      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+      <Dialog onOpenChange={setResetOpen} open={resetOpen}>
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Reset Password</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Set a new password for <strong className="text-foreground">{userName}</strong>. They will not be notified — share the new password with them yourself.
+            <DialogTitle className="text-base-content">
+              Reset Password
+            </DialogTitle>
+            <DialogDescription className="text-base-content-muted">
+              Set a new password for{" "}
+              <strong className="text-base-content">{userName}</strong>. They
+              will not be notified — share the new password with them yourself.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">New password</Label>
+              <Label className="text-xs text-base-content-muted">
+                New password
+              </Label>
               <Input
-                type="password"
-                value={newPassword}
+                autoComplete="new-password"
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="At least 8 characters"
-                autoComplete="new-password"
+                type="password"
+                value={newPassword}
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Confirm password</Label>
+              <Label className="text-xs text-base-content-muted">
+                Confirm password
+              </Label>
               <Input
-                type="password"
-                value={confirmPassword}
+                autoComplete="new-password"
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
-                autoComplete="new-password"
+                type="password"
+                value={confirmPassword}
               />
             </div>
           </div>
           {resetError && <p className="text-xs text-red-600">{resetError}</p>}
           <DialogFooter className="gap-2">
             <Button
-              variant="outline"
-              className="border-border text-foreground"
-              onClick={() => setResetOpen(false)}
+              className="border-base-300 text-base-content"
               disabled={resetLoading}
+              onClick={() => setResetOpen(false)}
+              variant="outline"
             >
               Cancel
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground"
+              className="bg-primary hover:bg-primary/90 text-primary-content"
+              disabled={
+                resetLoading ||
+                newPassword.length < 8 ||
+                newPassword !== confirmPassword
+              }
               onClick={handleResetPassword}
-              disabled={resetLoading || newPassword.length < 8 || newPassword !== confirmPassword}
             >
               {resetLoading ? "Saving…" : "Reset Password"}
             </Button>

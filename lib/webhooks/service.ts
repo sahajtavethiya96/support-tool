@@ -1,8 +1,8 @@
 import { createId } from "@paralleldrive/cuid2";
 import { desc, eq } from "drizzle-orm";
 import { webhookDeliveries, webhookEndpoints } from "@/db/schema";
+import { encryptSecret, generateWebhookSecret } from "@/lib/crypto";
 import { db } from "@/lib/db";
-import { encryptSecret, generateWebhookSecret } from "@/lib/webhooks/crypto";
 import { isValidWebhookEvent } from "@/lib/webhooks/events";
 import { enqueueJob } from "@/lib/worker/enqueue";
 import { JOB_NAMES } from "@/lib/worker/job-types";
@@ -22,7 +22,13 @@ function sanitizeEvents(events: unknown): string[] {
   if (!Array.isArray(events)) {
     return [];
   }
-  return [...new Set(events.filter((e): e is string => typeof e === "string" && isValidWebhookEvent(e)))];
+  return [
+    ...new Set(
+      events.filter(
+        (e): e is string => typeof e === "string" && isValidWebhookEvent(e)
+      )
+    ),
+  ];
 }
 
 export async function listWebhookEndpoints(): Promise<PublicWebhookEndpoint[]> {
@@ -63,10 +69,18 @@ export async function updateWebhookEndpoint(
   const values: Partial<typeof webhookEndpoints.$inferInsert> = {
     updatedAt: new Date(),
   };
-  if (updates.name !== undefined) values.name = updates.name;
-  if (updates.url !== undefined) values.url = updates.url;
-  if (updates.events !== undefined) values.events = sanitizeEvents(updates.events);
-  if (updates.isActive !== undefined) values.isActive = updates.isActive;
+  if (updates.name !== undefined) {
+    values.name = updates.name;
+  }
+  if (updates.url !== undefined) {
+    values.url = updates.url;
+  }
+  if (updates.events !== undefined) {
+    values.events = sanitizeEvents(updates.events);
+  }
+  if (updates.isActive !== undefined) {
+    values.isActive = updates.isActive;
+  }
 
   const [row] = await db
     .update(webhookEndpoints)

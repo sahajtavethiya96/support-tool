@@ -2,7 +2,7 @@ import { ResetPasswordForm } from "@/app/(auth)/_components/reset-password-form"
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveDisplayLogoUrl,
+  resolveLogoUrl,
 } from "@/lib/settings";
 
 export const metadata = {
@@ -17,7 +17,7 @@ export default async function ResetPasswordPage() {
   return (
     <ResetPasswordForm
       brandName={resolveBrandName(settings.brandName)}
-      logoUrl={resolveDisplayLogoUrl(settings)}
+      logoUrl={resolveLogoUrl(settings.logoKey)}
     />
   );
 }

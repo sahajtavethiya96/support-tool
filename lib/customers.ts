@@ -6,13 +6,9 @@ import { db } from "@/lib/db";
 
 export type Customer = typeof customers.$inferSelect;
 
-/**
- * Looks up a customer by (normalized) email, creating one if this is their
- * first-ever ticket. Uses INSERT ... ON CONFLICT DO NOTHING rather than a
- * plain select-then-insert so two concurrent submissions from the same new
- * email (portal + public API can both be hit at once) can't race into a
- * unique-constraint crash.
- */
+/** Looks up a customer by normalized email, creating one on their first ticket.
+ * Uses INSERT ... ON CONFLICT DO NOTHING rather than select-then-insert, so two
+ * concurrent submissions from one new email can't race into a constraint crash. */
 export async function findOrCreateCustomer(
   name: string,
   email: string
@@ -40,17 +36,17 @@ export async function findOrCreateCustomer(
 }
 
 export interface CustomerTicketSummary {
-  id: string;
-  ticketNumber: number;
-  subject: string;
-  status: string;
   createdAt: Date;
+  id: string;
+  status: string;
+  subject: string;
+  ticketNumber: number;
 }
 
 export interface CustomerFrequencyPoint {
-  month: string;
-  label: string;
   count: number;
+  label: string;
+  month: string;
 }
 
 const FREQUENCY_MONTHS = 12;
@@ -78,7 +74,10 @@ async function getCustomerFrequency(
     .select({ month: monthExpr, c: count() })
     .from(tickets)
     .where(
-      and(eq(tickets.customerId, customerId), gte(tickets.createdAt, rangeStart))
+      and(
+        eq(tickets.customerId, customerId),
+        gte(tickets.createdAt, rangeStart)
+      )
     )
     .groupBy(monthExpr);
 
@@ -87,13 +86,13 @@ async function getCustomerFrequency(
 }
 
 export interface CustomerProfile {
+  closedTickets: CustomerTicketSummary[];
+  email: string;
+  frequency: CustomerFrequencyPoint[];
   id: string;
   name: string;
-  email: string;
   note: string | null;
   openTickets: CustomerTicketSummary[];
-  closedTickets: CustomerTicketSummary[];
-  frequency: CustomerFrequencyPoint[];
 }
 
 export async function getCustomerProfile(

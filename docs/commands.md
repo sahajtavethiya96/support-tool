@@ -44,6 +44,8 @@ pnpm dev             # Next.js (turbopack) + pg-boss worker (concurrently)
 pnpm dev:next        # Next.js only
 pnpm worker          # pg-boss worker only (watch mode)
 pnpm typecheck       # TypeScript type check
+pnpm test            # run the Vitest suite once
+pnpm test:watch      # re-run tests as you edit
 pnpm lint            # biome lint check
 pnpm lint:fix        # biome lint + auto-fix
 pnpm format          # biome format
@@ -66,16 +68,21 @@ pnpm db:reset        # drop all tables + re-migrate (destroys all data)
 
 ## Docker
 
-Bundled Postgres (default):
+The default file downloads a prebuilt image from GitHub Packages and includes
+PostgreSQL. No `git clone` needed:
 
 ```bash
 docker compose up -d           # start app + worker + postgres
-docker compose down            # stop all services
-docker compose logs -f app     # tail app logs
-docker compose logs -f worker  # tail worker logs
+docker compose pull            # get the newest image
+docker compose down            # stop. Your data stays in the volumes.
+docker compose logs -f app     # watch the app
+docker compose logs -f worker  # watch the worker (this is what sends email)
+
+IMAGE_TAG=1.0.0 docker compose up -d   # pin a version instead of latest
+HOST_PORT=8080 docker compose up -d    # if port 3000 is taken. Never PORT.
 ```
 
-Your own external database instead — same commands, plus `-f docker-compose.external-db.yml`:
+Your own database instead, same commands plus `-f docker-compose.external-db.yml`:
 
 ```bash
 docker compose -f docker-compose.external-db.yml up -d
@@ -83,10 +90,27 @@ docker compose -f docker-compose.external-db.yml down
 docker compose -f docker-compose.external-db.yml logs -f app
 ```
 
-Build the worker image separately:
+Building from your local source, which you only need if you changed the code or
+want the optional Pusher features:
 
 ```bash
-docker build -f Dockerfile.worker -t docket-worker .
+docker compose -f docker-compose.build.yml build
+docker compose -f docker-compose.build.yml up -d
+```
+
+There is one image for all three roles (app, worker, migrate) — they differ only by the
+command each service runs, so there's nothing to build separately:
+
+```bash
+docker build -t docket:local .                     # build it by hand
+docker run --rm docket:local pnpm worker:start     # run just the worker
+```
+
+Check a running instance:
+
+```bash
+curl http://localhost:3000/api/health
+# {"status":"ok","database":"ok","version":"1.0.0"}   → 503 if the DB is unreachable
 ```
 
 ---
@@ -118,6 +142,15 @@ connects what's still unlinked: comments/attachments by author name, and the
 owner (re-read from Zammad for tickets imported before that was stored). This is
 the fix if migrated tickets show up as **Unassigned** in the tickets list.
 
-Both accept `MIGRATION_DRY_RUN=1` to preview without writing. The user-migration
-script's shared default password is `debutify@123456` unless overridden via
-`MIGRATION_USER_PASSWORD` — tell the team to change it after first login.
+Both accept `MIGRATION_DRY_RUN=1` to preview without writing.
+
+`MIGRATION_USER_PASSWORD` is **required** for the user migration, with no default.
+Every account the script creates shares it until each person changes it, so it has to
+be something you generate rather than something published in a repository:
+
+```bash
+MIGRATION_USER_PASSWORD="$(openssl rand -base64 24)" \
+ZAMMAD_BASE_URL=... ZAMMAD_API_TOKEN=... pnpm migrate:zammad:users
+```
+
+Tell the team to change it after their first sign-in.

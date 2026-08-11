@@ -1,11 +1,9 @@
 import { createElement } from "react";
 import { Button, Hr, Link, Section, Text } from "react-email";
-import { renderCustomEmail } from "@/lib/email-templates";
-import { EmailLayout, emailStyles } from "@/lib/email/components/layout";
+import { createEmailStyles, EmailLayout } from "@/lib/email/components/layout";
 import { renderEmailTemplate } from "@/lib/email/renderer";
+import { renderCustomEmail } from "@/lib/email-templates";
 import { getEmailBranding } from "@/lib/settings";
-
-const brand = "#384959";
 
 function TicketClosedEmail({
   customerName,
@@ -14,6 +12,7 @@ function TicketClosedEmail({
   ticketUrl,
   productName,
   logoUrl,
+  accentColor,
 }: {
   customerName: string;
   ticketNumber: number;
@@ -21,7 +20,9 @@ function TicketClosedEmail({
   ticketUrl: string;
   productName: string;
   logoUrl: string | null;
+  accentColor: string;
 }) {
+  const emailStyles = createEmailStyles(accentColor);
   return (
     <EmailLayout
       logoUrl={logoUrl}
@@ -29,20 +30,21 @@ function TicketClosedEmail({
       productName={productName}
     >
       <Text style={emailStyles.heading}>Your ticket has been closed</Text>
+      <Text style={emailStyles.paragraph}>Hi {customerName},</Text>
       <Text style={emailStyles.paragraph}>
-        Hi {customerName},
-      </Text>
-      <Text style={emailStyles.paragraph}>
-        Your support ticket <strong style={{ color: brand }}>#{ticketNumber}</strong> has been marked as closed.
+        Your support ticket{" "}
+        <strong style={emailStyles.highlight}>#{ticketNumber}</strong> has been
+        marked as closed.
       </Text>
       <Text style={{ ...emailStyles.paragraph, color: "#6A89A7" }}>
         <strong>Subject:</strong> {ticketSubject}
       </Text>
       <Text style={emailStyles.paragraph}>
-        If you still need help or have further questions, you can reopen the ticket at any time by clicking the button below.
+        If you still need help or have further questions, you can reopen the
+        ticket at any time by clicking the button below.
       </Text>
       <Section style={{ margin: "24px 0" }}>
-        <Button href={ticketUrl} style={{ ...emailStyles.button, backgroundColor: brand }}>
+        <Button href={ticketUrl} style={emailStyles.button}>
           View Ticket
         </Button>
       </Section>
@@ -63,12 +65,13 @@ export async function ticketClosedTemplate(props: {
   ticketSubject: string;
   ticketUrl: string;
 }) {
-  const { productName, logoUrl } = await getEmailBranding();
+  const { productName, logoUrl, accentColor } = await getEmailBranding();
 
   const custom = await renderCustomEmail({
     type: "ticket_closed",
     brandName: productName,
     logoUrl,
+    accentColor,
     vars: {
       customerName: props.customerName,
       ticketNumber: String(props.ticketNumber),
@@ -82,7 +85,12 @@ export async function ticketClosedTemplate(props: {
   }
 
   const html = await renderEmailTemplate(
-    createElement(TicketClosedEmail, { ...props, productName, logoUrl })
+    createElement(TicketClosedEmail, {
+      ...props,
+      productName,
+      logoUrl,
+      accentColor,
+    })
   );
 
   const text = `Hi ${props.customerName},

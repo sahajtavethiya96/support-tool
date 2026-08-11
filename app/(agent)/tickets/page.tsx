@@ -15,7 +15,11 @@ import { ticketActivity, tickets } from "@/db/schema/tickets";
 import { requireAgent } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { computeSlaSnapshot } from "@/lib/sla";
-import { getSlaPolicies, resolveSlaPolicy, type SlaPolicy } from "@/lib/sla-policies";
+import {
+  getSlaPolicies,
+  resolveSlaPolicy,
+  type SlaPolicy,
+} from "@/lib/sla-policies";
 import { getTicketTagsForTickets } from "@/lib/tags";
 import {
   getTicketCategories,
@@ -33,7 +37,7 @@ import {
 } from "@/lib/tickets-list-query";
 import type { ColumnPref } from "@/lib/tickets-table-columns";
 import { getTicketTableColumnPrefs } from "@/lib/user-preferences";
-import { cn } from "@/lib/utils";
+import { cn, skeletonKeys } from "@/lib/utils";
 import { ColumnSettingsDialog } from "./_components/column-settings-dialog";
 import { GoToPage } from "./_components/go-to-page";
 import { PAGE_SIZE_OPTIONS } from "./_components/page-size-options";
@@ -325,7 +329,7 @@ async function TicketsResults({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-base-content-muted">
           {total} ticket{total === 1 ? "" : "s"}
           {search || statusFilter || categoryFilter
             ? " matching your filters"
@@ -335,12 +339,12 @@ async function TicketsResults({
       </div>
 
       {rows.length === 0 ? (
-        <div className="bg-card rounded-xl border border-border shadow-soft flex flex-col items-center justify-center py-20 text-center">
-          <TicketIcon className="size-10 text-muted-foreground mb-3" />
-          <p className="text-base font-medium text-foreground">
+        <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft flex flex-col items-center justify-center py-20 text-center">
+          <TicketIcon className="size-10 text-base-content-muted mb-3" />
+          <p className="text-base font-medium text-base-content">
             No tickets found
           </p>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-base-content-muted mt-1">
             {search || statusFilter || categoryFilter
               ? "Try adjusting your filters."
               : "Customers can submit tickets at your support portal."}
@@ -364,7 +368,7 @@ async function TicketsResults({
           {/* Pagination */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground shrink-0">
+              <span className="text-xs text-base-content-muted shrink-0">
                 Rows per page
               </span>
               <PageSizeSelect pageSize={pageSize} />
@@ -379,8 +383,8 @@ async function TicketsResults({
                   className={cn(
                     "inline-flex items-center gap-1 rounded-md px-2 h-8 text-sm font-medium transition-colors",
                     page <= 1
-                      ? "pointer-events-none text-muted-foreground/40"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      ? "pointer-events-none text-base-content-muted/40"
+                      : "text-base-content-muted hover:text-base-content hover:bg-base-300"
                   )}
                   href={buildPageUrl(Math.max(1, page - 1))}
                 >
@@ -391,7 +395,7 @@ async function TicketsResults({
                 {getPageNumbers(page, totalPages).map((p, i) =>
                   p === "ellipsis" ? (
                     <span
-                      className="inline-flex size-8 items-center justify-center text-sm text-muted-foreground"
+                      className="inline-flex size-8 items-center justify-center text-sm text-base-content-muted"
                       key={`ellipsis-${
                         // biome-ignore lint/suspicious/noArrayIndexKey: two ellipses can never be adjacent, so index is stable within this static list
                         i
@@ -404,8 +408,8 @@ async function TicketsResults({
                       className={cn(
                         "inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors",
                         p === page
-                          ? "border border-border bg-card text-foreground"
-                          : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                          ? "border border-base-300 bg-base-100 text-base-content"
+                          : "text-base-content-muted hover:text-base-content hover:bg-base-300"
                       )}
                       href={buildPageUrl(p)}
                       key={p}
@@ -420,8 +424,8 @@ async function TicketsResults({
                   className={cn(
                     "inline-flex items-center gap-1 rounded-md px-2 h-8 text-sm font-medium transition-colors",
                     page >= totalPages
-                      ? "pointer-events-none text-muted-foreground/40"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      ? "pointer-events-none text-base-content-muted/40"
+                      : "text-base-content-muted hover:text-base-content hover:bg-base-300"
                   )}
                   href={buildPageUrl(Math.min(totalPages, page + 1))}
                 >
@@ -441,15 +445,15 @@ function TicketsTableSkeleton() {
   return (
     <div className="space-y-5">
       <Skeleton className="h-4 w-28" />
-      <div className="bg-card rounded-xl border border-border shadow-soft overflow-hidden">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft overflow-hidden">
         {/* Header */}
-        <div className="border-b border-border bg-accent/50 px-4 py-3">
+        <div className="border-b border-base-300 bg-base-300/50 px-4 py-3">
           <Skeleton className="h-3 w-24" />
         </div>
         {/* Rows */}
-        <div className="divide-y divide-border/60">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div className="flex items-center gap-4 px-4 py-3.5" key={i}>
+        <div className="divide-y divide-base-300/60">
+          {skeletonKeys(8).map((k) => (
+            <div className="flex items-center gap-4 px-4 py-3.5" key={k}>
               <Skeleton className="h-3 w-10 shrink-0" />
               <Skeleton className="h-4 flex-1 max-w-xs" />
               <Skeleton className="h-5 w-16 rounded-md shrink-0 hidden sm:block" />

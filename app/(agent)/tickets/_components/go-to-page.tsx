@@ -28,7 +28,9 @@ export function GoToPage({ totalPages }: { totalPages: number }) {
 
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-xs text-muted-foreground shrink-0">Go to page</span>
+      <span className="text-xs text-base-content-muted shrink-0">
+        Go to page
+      </span>
       <Input
         className="h-8 w-16 text-xs text-center px-1"
         max={totalPages}
@@ -58,7 +60,7 @@ export function GoToPage({ totalPages }: { totalPages: number }) {
         value={value}
       />
       <Button
-        className="h-8 border-border text-foreground hover:bg-accent"
+        className="h-8 border-base-300 text-base-content hover:bg-base-300"
         disabled={!value}
         onClick={go}
         size="sm"

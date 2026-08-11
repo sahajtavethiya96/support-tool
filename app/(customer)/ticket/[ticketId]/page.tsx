@@ -23,7 +23,7 @@ import { isRichTextEmpty } from "@/lib/rich-text";
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveDisplayLogoUrl,
+  resolveLogoUrl,
 } from "@/lib/settings";
 import { storage } from "@/lib/storage";
 import { getTicketCategories, getTicketStatuses } from "@/lib/ticket-config";
@@ -81,7 +81,7 @@ export default async function TicketDetailPage({
     getPlatformSettings(),
   ]);
   const brandName = resolveBrandName(settings.brandName);
-  const logoUrl = resolveDisplayLogoUrl(settings);
+  const logoUrl = resolveLogoUrl(settings.logoKey);
 
   const statusMap = Object.fromEntries(statuses.map((s) => [s.slug, s]));
   const categoryMap = Object.fromEntries(categories.map((c) => [c.slug, c]));

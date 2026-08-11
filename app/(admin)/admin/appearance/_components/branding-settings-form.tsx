@@ -105,8 +105,8 @@ export function BrandingSettingsForm({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-sm font-medium text-foreground">Branding</h3>
-        <p className="text-xs text-muted-foreground mt-0.5">
+        <h3 className="text-sm font-medium text-base-content">Branding</h3>
+        <p className="text-xs text-base-content-muted mt-0.5">
           Shown in the sidebar, emails, and browser tab instead of "
           {PRODUCT_NAME}".
         </p>
@@ -127,10 +127,10 @@ export function BrandingSettingsForm({
       <div className="space-y-1.5">
         <Label>Logo</Label>
         <div className="flex items-center gap-4">
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-border bg-accent/40 overflow-hidden">
+          <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-base-300 bg-base-300/40 overflow-hidden">
             <BrandMark
               fallbackIcon={
-                <span className="text-sm font-semibold text-muted-foreground">
+                <span className="text-sm font-semibold text-base-content-muted">
                   {getInitials(displayName)}
                 </span>
               }
@@ -171,7 +171,7 @@ export function BrandingSettingsForm({
             type="file"
           />
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-base-content-muted">
           PNG, JPEG, SVG, or WebP — up to 2 MB.
         </p>
       </div>

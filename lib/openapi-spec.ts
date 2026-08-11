@@ -1,15 +1,7 @@
-// OpenAPI 3.1 specification for the public API (app/api/v1/*).
-//
-// This is the canonical machine-readable contract. It is rendered by the
-// Scalar reference at /admin/api-keys/docs, downloadable from
-// GET /api/admin/api-keys/openapi (importable into Postman and most other
-// tooling), and it must be kept in sync with docs/api.md, the hand-authored
-// Postman collection (app/api/admin/api-keys/postman/route.ts), and the
-// route implementations when the API changes.
-//
-// Hand-authored on purpose: the surface is eight operations, so a generator
-// pipeline (zod-to-openapi etc.) would be more machinery than value. Revisit
-// if the v1 surface grows further.
+// OpenAPI 3.1 contract for the public API — rendered by Scalar at
+// /admin/api-keys/docs. Keep in sync with docs/api.md, the Postman collection
+// route, and the implementations. Hand-authored on purpose: at this size a
+// generator pipeline would be more machinery than value.
 
 const ERROR_SCHEMA = {
   type: "object",
@@ -55,10 +47,8 @@ const TICKET_SUMMARY_SCHEMA = {
   },
 } as const;
 
-/**
- * Build the OpenAPI document with this instance's own base URL as the
- * default server — same pattern as the Postman collection route.
- */
+/** Build the OpenAPI document with this instance's own base URL as the default
+ * server — same pattern as the Postman collection route. */
 export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
@@ -280,7 +270,12 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
               in: "query",
               required: false,
               description: "Results per page. Defaults to 50, max 100.",
-              schema: { type: "integer", minimum: 1, maximum: 100, default: 50 },
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 100,
+                default: 50,
+              },
               example: 50,
             },
           ],
@@ -321,7 +316,12 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
                         updatedAt: "2026-07-02T09:15:00.000Z",
                       },
                     ],
-                    pagination: { page: 1, perPage: 50, total: 1, totalPages: 1 },
+                    pagination: {
+                      page: 1,
+                      perPage: 50,
+                      total: 1,
+                      totalPages: 1,
+                    },
                   },
                 },
               },
@@ -554,7 +554,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           responses: {
             "200": {
               description:
-                "The resulting status slug (the platform's configured closed/default status). Closing sends the customer the standard \"ticket closed\" email.",
+                'The resulting status slug (the platform\'s configured closed/default status). Closing sends the customer the standard "ticket closed" email.',
               content: {
                 "application/json": {
                   schema: {
@@ -624,7 +624,8 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           name: "attachmentId",
           in: "path",
           required: true,
-          description: "The attachment id (cuid2), from a ticket or comment's `attachments` array.",
+          description:
+            "The attachment id (cuid2), from a ticket or comment's `attachments` array.",
           schema: { type: "string" },
           example: "ckw3c4d5e6f7g8h",
         },
@@ -884,12 +885,14 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           properties: {
             id: {
               type: "string",
-              description: "Ticket id (cuid2). Use it for the other ticket endpoints.",
+              description:
+                "Ticket id (cuid2). Use it for the other ticket endpoints.",
               examples: ["cku1a2b3c4d5e6f"],
             },
             ticketNumber: {
               type: "integer",
-              description: "Human-friendly sequential number, as shown to agents.",
+              description:
+                "Human-friendly sequential number, as shown to agents.",
               examples: [1042],
             },
             subject: { type: "string", examples: ["Cannot log in"] },
@@ -925,7 +928,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
             customFields: {
               type: "object",
               description:
-                "`{ \"<key>\": <value> }` map, values decoded to native JSON types (number/boolean/string) — matching what you'd send on create.",
+                '`{ "<key>": <value> }` map, values decoded to native JSON types (number/boolean/string) — matching what you\'d send on create.',
               additionalProperties: true,
               examples: [{ order_id: "A-1042", plan: "Pro" }],
             },

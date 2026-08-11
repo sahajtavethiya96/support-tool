@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { fileKey } from "@/lib/file-keys";
 import { richTextToPlainText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
@@ -212,7 +213,9 @@ export function SubmitForm({ brandName, logoUrl }: Props) {
       body.append("subject", subject.trim());
       body.append("description", description);
       body.append("category", category);
-      files.forEach((f) => body.append("attachments", f));
+      for (const f of files) {
+        body.append("attachments", f);
+      }
 
       const res = await fetch("/api/tickets", { method: "POST", body });
       const data = (await res.json()) as {
@@ -436,7 +439,7 @@ export function SubmitForm({ brandName, logoUrl }: Props) {
                   {files.map((f, i) => (
                     <li
                       className="flex items-center gap-2 rounded-md bg-cream border border-sand px-3 py-2 text-sm"
-                      key={i}
+                      key={fileKey(f)}
                     >
                       <PaperclipIcon className="size-3.5 text-stone shrink-0" />
                       <span className="text-bark truncate flex-1">

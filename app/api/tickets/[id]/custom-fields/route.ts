@@ -6,8 +6,8 @@ import { ticketActivity, tickets } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import {
   coerceCustomFieldValue,
-  getCustomFieldValues,
   getCustomFields,
+  getCustomFieldValues,
   setCustomFieldValues,
   validateCustomFieldInput,
 } from "@/lib/custom-fields";

@@ -1,14 +1,14 @@
 import { APIError } from "better-auth/api";
 import { count, eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { db } from "@/lib/db";
-import { user, session, account } from "@/db/schema";
-import { tickets } from "@/db/schema/tickets";
+import { NextResponse } from "next/server";
 import { ADMIN_ROLE, AGENT_ROLE } from "@/config/platform";
-import { auth } from "@/lib/auth";
+import { account, session, user } from "@/db/schema";
+import { tickets } from "@/db/schema/tickets";
 import { audit } from "@/lib/audit";
+import { auth } from "@/lib/auth";
 import { requireAdminFromRequest } from "@/lib/authz";
+import { db } from "@/lib/db";
 import { getPlatformSettings } from "@/lib/settings";
 import { anonymizeUserContent } from "@/lib/user-deletion";
 
@@ -26,16 +26,18 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   let adminUser;
-  try { adminUser = requireAdminFromRequest(request); } catch (e) { return e as Response; }
+  try {
+    adminUser = requireAdminFromRequest(request);
+  } catch (e) {
+    return e as Response;
+  }
 
   const { id } = await params;
 
-  const [target] = await db
-    .select()
-    .from(user)
-    .where(eq(user.id, id))
-    .limit(1);
-  if (!target) return NextResponse.json({ error: "User not found." }, { status: 404 });
+  const [target] = await db.select().from(user).where(eq(user.id, id)).limit(1);
+  if (!target) {
+    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  }
 
   let body: {
     role?: string;
@@ -46,7 +48,10 @@ export async function PATCH(
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: 400 }
+    );
   }
 
   const now = new Date();
@@ -62,13 +67,18 @@ export async function PATCH(
       const adminCount = await getAdminCount();
       if (adminCount <= 1) {
         return NextResponse.json(
-          { error: "Cannot demote the last admin. Promote another user first." },
+          {
+            error: "Cannot demote the last admin. Promote another user first.",
+          },
           { status: 422 }
         );
       }
     }
 
-    await db.update(user).set({ role: body.role, updatedAt: now }).where(eq(user.id, id));
+    await db
+      .update(user)
+      .set({ role: body.role, updatedAt: now })
+      .where(eq(user.id, id));
 
     await audit({
       action: "user.role_updated",
@@ -87,7 +97,10 @@ export async function PATCH(
   if (body.banned !== undefined) {
     // Cannot ban yourself
     if (id === adminUser.id && body.banned) {
-      return NextResponse.json({ error: "You cannot ban yourself." }, { status: 422 });
+      return NextResponse.json(
+        { error: "You cannot ban yourself." },
+        { status: 422 }
+      );
     }
 
     await db
@@ -113,7 +126,10 @@ export async function PATCH(
         : `Unbanned ${target.email}`,
       entityId: id,
       entityType: "user",
-      metadata: { targetEmail: target.email, banReason: body.banned ? (body.banReason ?? null) : null },
+      metadata: {
+        targetEmail: target.email,
+        banReason: body.banned ? (body.banReason ?? null) : null,
+      },
     });
 
     return NextResponse.json({ ok: true });
@@ -136,7 +152,10 @@ export async function PATCH(
       });
     } catch (e) {
       if (e instanceof APIError) {
-        return NextResponse.json({ error: e.message }, { status: e.statusCode });
+        return NextResponse.json(
+          { error: e.message },
+          { status: e.statusCode }
+        );
       }
       return NextResponse.json(
         { error: "Failed to set password." },
@@ -157,7 +176,10 @@ export async function PATCH(
     return NextResponse.json({ ok: true });
   }
 
-  return NextResponse.json({ error: "No valid field to update." }, { status: 400 });
+  return NextResponse.json(
+    { error: "No valid field to update." },
+    { status: 400 }
+  );
 }
 
 // DELETE /api/users/[id] — hard delete user (admin only)
@@ -166,16 +188,18 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   let adminUser;
-  try { adminUser = requireAdminFromRequest(request); } catch (e) { return e as Response; }
+  try {
+    adminUser = requireAdminFromRequest(request);
+  } catch (e) {
+    return e as Response;
+  }
 
   const { id } = await params;
 
-  const [target] = await db
-    .select()
-    .from(user)
-    .where(eq(user.id, id))
-    .limit(1);
-  if (!target) return NextResponse.json({ error: "User not found." }, { status: 404 });
+  const [target] = await db.select().from(user).where(eq(user.id, id)).limit(1);
+  if (!target) {
+    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  }
 
   // Last admin protection
   if (target.role === ADMIN_ROLE) {

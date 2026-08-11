@@ -2,14 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { toast } from "sonner";
-import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-} from "recharts";
 import {
   Popover,
   PopoverContent,
@@ -20,29 +14,29 @@ import { formatTicketDateTime } from "@/lib/tickets";
 import { getInitials } from "@/lib/utils";
 
 interface CustomerTicketSummary {
-  id: string;
-  ticketNumber: number;
-  subject: string;
-  status: string;
   createdAt: string;
+  id: string;
+  status: string;
+  subject: string;
+  ticketNumber: number;
 }
 
 interface CustomerProfile {
+  closedTickets: CustomerTicketSummary[];
+  email: string;
+  frequency: Array<{ month: string; label: string; count: number }>;
   id: string;
   name: string;
-  email: string;
   note: string | null;
   openTickets: CustomerTicketSummary[];
-  closedTickets: CustomerTicketSummary[];
-  frequency: Array<{ month: string; label: string; count: number }>;
 }
 
 interface Props {
   children: React.ReactNode;
+  currentTicketId?: string;
   customerEmail: string;
   customerId: string;
   customerName: string;
-  currentTicketId?: string;
 }
 
 export function CustomerProfilePopover({
@@ -106,29 +100,32 @@ export function CustomerProfilePopover({
   return (
     <Popover onOpenChange={handleOpenChange} open={open}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align="start" className="w-96 max-h-[32rem] overflow-y-auto">
+      <PopoverContent
+        align="start"
+        className="w-96 max-h-[32rem] overflow-y-auto"
+      >
         <div className="flex items-start gap-3">
-          <div className="size-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium shrink-0">
+          <div className="size-10 rounded-full bg-primary text-primary-content flex items-center justify-center text-sm font-medium shrink-0">
             {getInitials(customerName)}
           </div>
           <div className="min-w-0 pt-0.5">
-            <p className="text-sm font-medium text-foreground truncate">
+            <p className="text-sm font-medium text-base-content truncate">
               {customerName}
             </p>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="text-xs text-base-content-muted truncate">
               {customerEmail}
             </p>
           </div>
         </div>
 
         {loading && (
-          <p className="text-xs text-muted-foreground mt-4">Loading…</p>
+          <p className="text-xs text-base-content-muted mt-4">Loading…</p>
         )}
 
         {profile && (
           <div className="mt-4 space-y-4">
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-base-content-muted">
                 Note
               </span>
               <Textarea
@@ -152,18 +149,18 @@ export function CustomerProfilePopover({
             <div className="grid grid-cols-2 gap-4">
               <TicketList
                 currentTicketId={currentTicketId}
-                title={`Open tickets (${profile.openTickets.length})`}
                 tickets={profile.openTickets}
+                title={`Open tickets (${profile.openTickets.length})`}
               />
               <TicketList
                 currentTicketId={currentTicketId}
-                title={`Closed tickets (${profile.closedTickets.length})`}
                 tickets={profile.closedTickets}
+                title={`Closed tickets (${profile.closedTickets.length})`}
               />
             </div>
 
             <div>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-base-content-muted">
                 Frequency
               </span>
               <div className="h-28 mt-1">
@@ -173,18 +170,18 @@ export function CustomerProfilePopover({
                       axisLine={false}
                       dataKey="label"
                       fontSize={10}
-                      stroke="var(--muted-foreground)"
-                      tickLine={false}
                       interval={0}
+                      stroke="var(--base-content-muted)"
+                      tickLine={false}
                     />
                     <Tooltip
                       contentStyle={{
-                        background: "var(--popover)",
-                        border: "1px solid var(--border)",
+                        background: "var(--base-100)",
+                        border: "1px solid var(--base-300)",
                         borderRadius: "8px",
                         fontSize: "12px",
                       }}
-                      cursor={{ fill: "var(--accent)" }}
+                      cursor={{ fill: "var(--base-300)" }}
                       labelFormatter={(_label, payload) =>
                         payload?.[0]?.payload?.month ?? ""
                       }
@@ -216,11 +213,11 @@ function TicketList({
 }) {
   return (
     <div className="min-w-0">
-      <span className="text-2xs font-medium text-muted-foreground uppercase tracking-wide">
+      <span className="text-2xs font-medium text-base-content-muted uppercase tracking-wide">
         {title}
       </span>
       {tickets.length === 0 ? (
-        <p className="text-xs text-muted-foreground mt-1.5">None</p>
+        <p className="text-xs text-base-content-muted mt-1.5">None</p>
       ) : (
         <ul className="mt-1.5 space-y-1.5">
           {tickets.slice(0, 5).map((t) => (
@@ -228,15 +225,15 @@ function TicketList({
               <Link
                 className={`block text-xs truncate hover:underline ${
                   t.id === currentTicketId
-                    ? "text-muted-foreground"
-                    : "text-foreground"
+                    ? "text-base-content-muted"
+                    : "text-base-content"
                 }`}
                 href={`/tickets/${t.id}`}
                 title={t.subject}
               >
                 {t.subject}
               </Link>
-              <span className="text-2xs text-muted-foreground">
+              <span className="text-2xs text-base-content-muted">
                 {formatTicketDateTime(new Date(t.createdAt))}
               </span>
             </li>
