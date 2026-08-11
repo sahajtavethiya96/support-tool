@@ -1,7 +1,7 @@
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveDisplayLogoUrl,
+  resolveLogoUrl,
 } from "@/lib/settings";
 import { MyTicketsForm } from "./_components/my-tickets-form";
 
@@ -10,7 +10,7 @@ export default async function MyTicketsPage() {
   return (
     <MyTicketsForm
       brandName={resolveBrandName(settings.brandName)}
-      logoUrl={resolveDisplayLogoUrl(settings)}
+      logoUrl={resolveLogoUrl(settings.logoKey)}
     />
   );
 }

@@ -10,17 +10,10 @@ function hashKey(raw: string): string {
   return createHash("sha256").update(raw).digest("hex");
 }
 
-/**
- * Generates a new API key. `raw` is returned to the caller exactly once —
- * only `hash` is persisted (lib/api-keys.ts never stores the raw secret).
- * Built from cuid2 (a CSPRNG-backed generator) rather than
- * crypto.randomUUID()/Math.random(), matching this project's ID convention.
- *
- * Prefix is `dk_live_` (Docket Key), deliberately not `sk_live_` —
- * that's Stripe's own secret-key format, and reusing it makes every
- * placeholder example in these docs trip GitHub's push-protection secret
- * scanner as a false-positive "Stripe API key" match.
- */
+/** Generates a new API key from cuid2 (CSPRNG-backed, per this project's ID
+ * convention). `raw` is returned once; only `hash` persists. The `dk_live_`
+ * prefix avoids Stripe's `sk_live_`, which trips GitHub push protection on doc
+ * examples. Older `sk_live_` keys stay valid — verifyApiKey() matches the hash. */
 export function generateApiKey(): {
   raw: string;
   prefix: string;
@@ -63,7 +56,11 @@ export async function updateApiKey(
   updates: { name?: string; portalUrlTemplate?: string | null }
 ): Promise<ApiKey | undefined> {
   if (Object.keys(updates).length === 0) {
-    const [row] = await db.select().from(apiKeys).where(eq(apiKeys.id, id)).limit(1);
+    const [row] = await db
+      .select()
+      .from(apiKeys)
+      .where(eq(apiKeys.id, id))
+      .limit(1);
     return row;
   }
   const [row] = await db
@@ -81,7 +78,11 @@ export async function revokeApiKey(
     .update(apiKeys)
     .set({ revokedAt: new Date() })
     .where(and(eq(apiKeys.id, id), isNull(apiKeys.revokedAt)))
-    .returning({ id: apiKeys.id, name: apiKeys.name, keyPrefix: apiKeys.keyPrefix });
+    .returning({
+      id: apiKeys.id,
+      name: apiKeys.name,
+      keyPrefix: apiKeys.keyPrefix,
+    });
   return row ?? null;
 }
 

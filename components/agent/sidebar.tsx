@@ -11,6 +11,7 @@ import {
   KeyIcon,
   ListChecksIcon,
   PaintBrushIcon,
+  PlugsIcon,
   ShieldCheckIcon,
   SquaresFourIcon,
   TagIcon,
@@ -28,7 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ADMIN_ROLE, LOGO_MARK_PATH, LOGO_PATH } from "@/config/platform";
+import { ADMIN_ROLE } from "@/config/platform";
 import { SIDEBAR_COOKIE, SIDEBAR_COOKIE_MAX_AGE } from "@/lib/sidebar";
 import { cn, getInitials } from "@/lib/utils";
 import { SignOutButton } from "./sign-out-button";
@@ -53,6 +54,7 @@ const adminItems = [
   { href: "/admin/users", label: "Users", icon: UsersIcon },
   { href: "/admin/reports", label: "Reports", icon: ChartBarIcon },
   { href: "/admin/appearance", label: "Appearance", icon: PaintBrushIcon },
+  { href: "/admin/integrations", label: "Integrations", icon: PlugsIcon },
   { href: "/admin/ticket-config", label: "Ticket Config", icon: TagIcon },
   {
     href: "/admin/custom-fields",
@@ -176,7 +178,7 @@ export function AgentSidebar({
               fallbackIcon={
                 <div className="size-7 rounded-md bg-sidebar-accent flex items-center justify-center shrink-0">
                   <TicketIcon
-                    className="size-4 text-sidebar-accent-foreground"
+                    className="size-4 text-sidebar-accent-content"
                     weight="fill"
                   />
                 </div>
@@ -185,16 +187,10 @@ export function AgentSidebar({
                 "h-7 object-contain",
                 collapsed ? "w-7" : "w-auto max-w-40"
               )}
-              logoUrl={
-                // The bundled default is a wide wordmark — object-contain would
-                // letterbox it to a few illegible pixels in the 28px collapsed
-                // rail, so swap in its square mark. An uploaded logo has no
-                // square variant, so it keeps scaling down as before.
-                collapsed && logoUrl === LOGO_PATH ? LOGO_MARK_PATH : logoUrl
-              }
+              logoUrl={logoUrl}
               name={brandName}
               textClassName={cn(
-                "font-semibold text-sidebar-accent-foreground text-sm truncate",
+                "font-semibold text-sidebar-accent-content text-sm truncate",
                 collapsed && "hidden"
               )}
             />
@@ -209,7 +205,7 @@ export function AgentSidebar({
             <button
               aria-expanded={!collapsed}
               aria-label={toggleLabel}
-              className="absolute top-14 right-0 z-20 flex size-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="absolute top-14 right-0 z-20 flex size-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-base-300 bg-base-100 text-base-content-muted shadow-sm transition-colors hover:bg-base-300 hover:text-base-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-200"
               onClick={toggle}
               type="button"
             >
@@ -248,7 +244,7 @@ export function AgentSidebar({
                 <div className="my-2 h-px bg-sidebar-border" />
               ) : (
                 <div className="pt-4 pb-1 px-3">
-                  <span className="text-2xs font-medium text-sidebar-foreground/70 uppercase tracking-wider">
+                  <span className="text-2xs font-medium text-sidebar-content/70 uppercase tracking-wider">
                     Admin
                   </span>
                 </div>
@@ -282,7 +278,7 @@ export function AgentSidebar({
                   href="/dashboard/profile"
                 >
                   <span className="size-8 rounded-full bg-sidebar-primary flex items-center justify-center shrink-0">
-                    <span className="text-2xs font-semibold text-sidebar-primary-foreground">
+                    <span className="text-2xs font-semibold text-sidebar-primary-content">
                       {getInitials(userName)}
                     </span>
                   </span>
@@ -301,20 +297,20 @@ export function AgentSidebar({
               href="/dashboard/profile"
             >
               <div className="size-8 rounded-full bg-sidebar-primary flex items-center justify-center shrink-0">
-                <span className="text-2xs font-semibold text-sidebar-primary-foreground">
+                <span className="text-2xs font-semibold text-sidebar-primary-content">
                   {getInitials(userName)}
                 </span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-sidebar-accent-foreground truncate">
+                <p className="text-sm font-medium text-sidebar-accent-content truncate">
                   {userName}
                 </p>
-                <p className="text-2xs text-sidebar-foreground truncate">
+                <p className="text-2xs text-sidebar-content truncate">
                   {userEmail}
                 </p>
               </div>
               {isAdmin && (
-                <ShieldCheckIcon className="size-3.5 text-sidebar-foreground shrink-0" />
+                <ShieldCheckIcon className="size-3.5 text-sidebar-content shrink-0" />
               )}
             </Link>
           )}

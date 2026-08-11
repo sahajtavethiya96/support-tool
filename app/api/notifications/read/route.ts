@@ -1,15 +1,17 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { getSessionUserFromRequest } from "@/lib/authz";
 import {
-  markNotificationRead,
   markAllNotificationsRead,
+  markNotificationRead,
 } from "@/lib/notifications";
 
 // POST /api/notifications/read — mark one notification read ({ id }) or all (no body).
 export async function POST(request: NextRequest) {
   const me = getSessionUserFromRequest(request);
-  if (!me) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  if (!me) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
 
   let body: { id?: string } = {};
   try {

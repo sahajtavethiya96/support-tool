@@ -2,33 +2,44 @@
 
 import { useEffect } from "react";
 
-const INSTANCE_ID = process.env.NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID;
-
-/**
- * Registers the current agent's browser with Pusher Beams so they receive OS-level
- * push notifications. No-op when Beams isn't configured (`NEXT_PUBLIC_PUSHER_BEAMS_INSTANCE_ID`
- * unset) or the browser can't support web push. Renders nothing.
- */
+/** Registers the agent's browser with Pusher Beams for OS-level push. Config is
+ * fetched at runtime from /api/config/client rather than read off NEXT_PUBLIC_*
+ * (see lib/pusher-browser.ts). Renders nothing; no-op when unconfigured or
+ * unsupported. */
 export function PushInit({ userId }: { userId: string }) {
   useEffect(() => {
-    if (!INSTANCE_ID) return;
-    if (typeof window === "undefined") return;
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    if (typeof window === "undefined") {
+      return;
+    }
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      return;
+    }
 
     let cancelled = false;
 
     (async () => {
       try {
-        const PusherPushNotifications = await import("@pusher/push-notifications-web");
+        const { beamsInstanceId } = (await fetch("/api/config/client").then(
+          (res) => res.json()
+        )) as { beamsInstanceId: string | null };
+        if (!beamsInstanceId || cancelled) {
+          return;
+        }
+
+        const PusherPushNotifications = await import(
+          "@pusher/push-notifications-web"
+        );
         const beamsClient = new PusherPushNotifications.Client({
-          instanceId: INSTANCE_ID as string,
+          instanceId: beamsInstanceId,
         });
         const tokenProvider = new PusherPushNotifications.TokenProvider({
           url: "/api/notifications/beams-auth",
         });
 
         await beamsClient.start();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         // Associate this device with the signed-in agent. Re-running with a
         // different user reassigns the device, so sign-out/in "just works".
         await beamsClient.setUserId(userId, tokenProvider);

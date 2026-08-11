@@ -40,7 +40,13 @@ export default function GlobalError({
           <h1 style={{ color: "#384959", fontSize: "1.125rem", margin: 0 }}>
             Something went wrong
           </h1>
-          <p style={{ color: "#6A89A7", fontSize: "0.875rem", marginTop: "0.5rem" }}>
+          <p
+            style={{
+              color: "#6A89A7",
+              fontSize: "0.875rem",
+              marginTop: "0.5rem",
+            }}
+          >
             A critical error occurred. Please try again.
           </p>
           <button
@@ -55,6 +61,7 @@ export default function GlobalError({
               fontSize: "0.875rem",
               cursor: "pointer",
             }}
+            type="button"
           >
             Try again
           </button>

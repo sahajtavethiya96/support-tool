@@ -9,8 +9,15 @@ node_modules
 npm-debug.log*
 pnpm-debug.log*
 coverage
-.krova-postgres
+.docket-postgres
 tsconfig.tsbuildinfo
 uploads
+
+# Build inputs only — the runtime image does `COPY . .` for the worker (tsx) and
+# drizzle migrations, so anything left here ends up shipped to every user.
 Dockerfile
-docker-compose.yml
+docker-compose*.yml
+.github
+docs
+*.md
+!README.md

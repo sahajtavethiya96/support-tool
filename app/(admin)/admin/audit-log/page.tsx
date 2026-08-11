@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { auditLogs } from "@/db/schema";
 import { requireAdmin } from "@/lib/authz";
 import { db } from "@/lib/db";
+import { skeletonKeys } from "@/lib/utils";
 import { AuditLogFilters } from "./_components/audit-log-filters";
 import { AuditLogTable } from "./_components/audit-log-table";
 
@@ -26,9 +27,8 @@ export default async function AuditLogPage({ searchParams }: Props) {
   await requireAdmin();
   const params = await searchParams;
 
-  // Derived from the data itself (not a hand-maintained list) so the filter
-  // never goes stale as new audit() call sites are added elsewhere in the
-  // codebase — see docs/plans/07-audit-log-viewer.md.
+  // Derived from the data itself, not a hand-maintained list, so the filter
+  // never goes stale as new audit() call sites appear elsewhere.
   const availableActions = await db
     .selectDistinct({ action: auditLogs.action })
     .from(auditLogs)
@@ -108,19 +108,19 @@ async function AuditLogResults({ params }: { params: SearchParams }) {
 
   return (
     <>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-base-content-muted">
         {total} event{total === 1 ? "" : "s"}
       </p>
 
-      <div className="bg-card rounded-xl border border-border shadow-soft overflow-hidden">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft overflow-hidden">
         {tableRows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <ClockCounterClockwiseIcon className="size-8 text-muted-foreground mb-3" />
-            <p className="text-sm font-medium text-foreground">
+            <ClockCounterClockwiseIcon className="size-8 text-base-content-muted mb-3" />
+            <p className="text-sm font-medium text-base-content">
               No events found
             </p>
             {(search || action) && (
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-base-content-muted mt-1">
                 Try a different search term or filter
               </p>
             )}
@@ -131,7 +131,7 @@ async function AuditLogResults({ params }: { params: SearchParams }) {
       </div>
 
       {pageCount > 1 && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="flex items-center justify-between text-xs text-base-content-muted">
           <span>
             Page {page} of {pageCount} · {total} events
           </span>
@@ -139,7 +139,7 @@ async function AuditLogResults({ params }: { params: SearchParams }) {
             {page > 1 && (
               <Link href={buildPageUrl(page - 1)}>
                 <Button
-                  className="h-8 gap-1 border-border text-foreground hover:bg-accent"
+                  className="h-8 gap-1 border-base-300 text-base-content hover:bg-base-300"
                   size="sm"
                   variant="outline"
                 >
@@ -151,7 +151,7 @@ async function AuditLogResults({ params }: { params: SearchParams }) {
             {page < pageCount && (
               <Link href={buildPageUrl(page + 1)}>
                 <Button
-                  className="h-8 gap-1 border-border text-foreground hover:bg-accent"
+                  className="h-8 gap-1 border-base-300 text-base-content hover:bg-base-300"
                   size="sm"
                   variant="outline"
                 >
@@ -171,13 +171,13 @@ function AuditLogTableSkeleton() {
   return (
     <>
       <Skeleton className="h-3 w-24 mb-3" />
-      <div className="bg-card rounded-xl border border-border shadow-soft overflow-hidden">
-        <div className="border-b border-border bg-accent/50 px-4 py-3">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft overflow-hidden">
+        <div className="border-b border-base-300 bg-base-300/50 px-4 py-3">
           <Skeleton className="h-3 w-16" />
         </div>
-        <div className="divide-y divide-border/50">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div className="flex items-center gap-4 px-4 py-3.5" key={i}>
+        <div className="divide-y divide-base-300/50">
+          {skeletonKeys(8).map((k) => (
+            <div className="flex items-center gap-4 px-4 py-3.5" key={k}>
               <Skeleton className="h-3 w-24 shrink-0" />
               <Skeleton className="h-3 w-32 shrink-0 hidden sm:block" />
               <Skeleton className="h-5 w-24 rounded-md shrink-0" />

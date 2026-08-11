@@ -6,17 +6,14 @@ import { enqueueJob } from "@/lib/worker/enqueue";
 import { JOB_NAMES } from "@/lib/worker/job-types";
 
 export interface SendEmailOptions {
+  /** "ticket" = a lifecycle notification mirroring an outbound webhook event, so
+   * it's skipped when ticketEmailNotificationsEnabled is off. "account" (the
+   * default) = an agent auth or invite email, always sent. */
+  category?: "account" | "ticket";
   html: string;
   subject: string;
   text?: string;
   to: string;
-  /**
-   * "ticket" = lifecycle notification about a ticket (created/replied/
-   * closed/status-changed) — mirrors an outbound webhook event, so it's
-   * skipped when ticketEmailNotificationsEnabled is off. "account" (default)
-   * = agent/admin auth or invite email, always sent.
-   */
-  category?: "account" | "ticket";
 }
 
 export async function enqueueEmail({ category, ...payload }: SendEmailOptions) {
@@ -57,7 +54,9 @@ function logEmailLinks({ to, subject, html, text }: SendEmailOptions) {
     links.add(m[1]);
   }
 
-  if (links.size === 0) return;
+  if (links.size === 0) {
+    return;
+  }
 
   console.log(
     `\n📧 [email] "${subject}" → ${to}\n` +

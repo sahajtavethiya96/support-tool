@@ -7,12 +7,17 @@ WORKDIR /app
 
 # ── Install dependencies (cached on lockfile) ─────────────────────────────────
 FROM base AS deps
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml is required here, not optional: pnpm 11 reads the
+# `allowBuilds` allowlist from it. Without the file in the build context, no
+# package is allowed to run a postinstall script — which is why this stage used
+# to need `pnpm config set dangerouslyAllowAllBuilds true`, a flag that permits
+# arbitrary postinstall scripts from *every* transitive dependency. Copying the
+# allowlist in is the same outcome with none of the supply-chain exposure.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # -- on ubuntu server its need, do not remove
 ENV NODE_OPTIONS="--max-old-space-size=512"
 
-RUN pnpm config set dangerouslyAllowAllBuilds true \
-  && pnpm install --frozen-lockfile --network-concurrency=1 --child-concurrency=1
+RUN pnpm install --frozen-lockfile --network-concurrency=1 --child-concurrency=1
 
 # ── Build the Next.js app ─────────────────────────────────────────────────────
 FROM base AS build
@@ -43,10 +48,42 @@ RUN pnpm build
 FROM base AS runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# Stamped by CI (see .github/workflows/release.yml) and reported by
+# GET /api/health, so an operator can tell which build a container is running.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 # Source is needed at runtime for the pg-boss worker (tsx) and drizzle migrations.
-COPY . .
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/.next ./.next
+# --chown matters: the app runs as the unprivileged `node` user below, and
+# Next.js writes into .next/cache at runtime.
+COPY --chown=node:node . .
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/.next ./.next
+
+# Attachment directory for the default `local` storage driver. Created here,
+# owned by `node`, so that a *fresh* named volume mounted over it inherits that
+# ownership from the image and the app can write to it as non-root.
+RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
+
+USER node
+
 EXPOSE 3000
+
+# Compose/orchestrators can rely on this instead of declaring their own probe.
+# /api/health is unauthenticated on purpose and checks DB reachability.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
+
 # Overridden per-service in docker-compose (app / worker / migrate).
 CMD ["pnpm", "start"]
+
+# OCI metadata. This is what renders on the GitHub Packages page, and what links
+# the package back to this repository.
+LABEL org.opencontainers.image.title="Docket" \
+      org.opencontainers.image.description="Open-source, self-hosted customer support ticketing system." \
+      org.opencontainers.image.url="https://github.com/stack256org/docket" \
+      org.opencontainers.image.source="https://github.com/stack256org/docket" \
+      org.opencontainers.image.documentation="https://github.com/stack256org/docket#readme" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Stack256"

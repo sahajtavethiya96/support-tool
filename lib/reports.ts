@@ -1,4 +1,14 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import { user } from "@/db/schema/auth";
 import { tags, ticketTags } from "@/db/schema/tags";
 import { tickets } from "@/db/schema/tickets";
@@ -33,10 +43,10 @@ function rangeCondition(range: ReportRange) {
 export interface AgentReportRow {
   agentId: string | null;
   agentName: string;
-  totalTickets: number;
-  openTickets: number;
   avgFirstResponseSeconds: number | null;
   avgResolutionSeconds: number | null;
+  openTickets: number;
+  totalTickets: number;
 }
 
 /** Tickets grouped by *current* assignedAgentId — not reassignment-weighted,
@@ -78,7 +88,9 @@ export async function getTicketsByAgentReport(
     ]);
 
   const agentIds = [
-    ...new Set(totalRows.map((r) => r.agentId).filter((id): id is string => id !== null)),
+    ...new Set(
+      totalRows.map((r) => r.agentId).filter((id): id is string => id !== null)
+    ),
   ];
   const agents = agentIds.length
     ? await db
@@ -98,7 +110,9 @@ export async function getTicketsByAgentReport(
 
   const rows: AgentReportRow[] = totalRows.map((r) => ({
     agentId: r.agentId,
-    agentName: r.agentId ? (agentNameById.get(r.agentId) ?? "Unknown agent") : "Unassigned",
+    agentName: r.agentId
+      ? (agentNameById.get(r.agentId) ?? "Unknown agent")
+      : "Unassigned",
     totalTickets: Number(r.c),
     openTickets: openByAgent.get(r.agentId) ?? 0,
     avgFirstResponseSeconds: firstResponseByAgent.get(r.agentId) ?? null,
@@ -109,10 +123,10 @@ export async function getTicketsByAgentReport(
 }
 
 export interface BreakdownReportRow {
-  slug: string;
-  label: string;
   count: number;
+  label: string;
   share: number;
+  slug: string;
 }
 
 async function getBreakdownReport(
@@ -156,8 +170,8 @@ export async function getTicketsByPriorityReport(
 }
 
 export interface TagReportRow {
-  name: string;
   count: number;
+  name: string;
 }
 
 const TAG_REPORT_LIMIT = 20;

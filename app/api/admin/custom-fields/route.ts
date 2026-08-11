@@ -1,7 +1,7 @@
 import { createId } from "@paralleldrive/cuid2";
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { ticketCustomFields } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
@@ -53,7 +53,10 @@ export async function POST(request: NextRequest) {
   }
 
   const type = body.type;
-  if (!type || !CUSTOM_FIELD_TYPES.includes(type as (typeof CUSTOM_FIELD_TYPES)[number])) {
+  if (
+    !type ||
+    !CUSTOM_FIELD_TYPES.includes(type as (typeof CUSTOM_FIELD_TYPES)[number])
+  ) {
     return NextResponse.json(
       { error: `Type must be one of: ${CUSTOM_FIELD_TYPES.join(", ")}.` },
       { status: 400 }
@@ -102,7 +105,8 @@ export async function POST(request: NextRequest) {
   const all = await db
     .select({ sortOrder: ticketCustomFields.sortOrder })
     .from(ticketCustomFields);
-  const nextSort = all.length > 0 ? Math.max(...all.map((r) => r.sortOrder)) + 1 : 0;
+  const nextSort =
+    all.length > 0 ? Math.max(...all.map((r) => r.sortOrder)) + 1 : 0;
 
   const [inserted] = await db
     .insert(ticketCustomFields)

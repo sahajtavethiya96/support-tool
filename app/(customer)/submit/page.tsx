@@ -1,7 +1,7 @@
 import {
   getPlatformSettings,
   resolveBrandName,
-  resolveDisplayLogoUrl,
+  resolveLogoUrl,
 } from "@/lib/settings";
 import { SubmitForm } from "./_components/submit-form";
 
@@ -10,7 +10,7 @@ export default async function SubmitPage() {
   return (
     <SubmitForm
       brandName={resolveBrandName(settings.brandName)}
-      logoUrl={resolveDisplayLogoUrl(settings)}
+      logoUrl={resolveLogoUrl(settings.logoKey)}
     />
   );
 }

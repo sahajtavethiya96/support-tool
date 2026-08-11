@@ -23,15 +23,18 @@ builds and runs inside containers.
 
 ## 2. Choose your Postgres setup
 
-- **Bundled Postgres (default, easiest)** — `docker-compose.yml` runs
-  Postgres + app + worker together, with data in a Docker volume.
-- **Your own external database** (Neon, Supabase, RDS, etc.) —
-  `docker-compose.external-db.yml` runs only app + worker; you supply
-  `DATABASE_URL`.
+- **Bundled PostgreSQL (default, easiest)** — `docker-compose.yml` runs
+  PostgreSQL, app and worker together, with data in a Docker volume. It
+  downloads a prebuilt image from GitHub Packages, so nothing compiles here.
+- **Your own database** (Neon, Supabase, RDS and so on) —
+  `docker-compose.external-db.yml` runs only app and worker; you supply
+  `DATABASE_URL`. Also a prebuilt image.
+- **Built from source** — `docker-compose.build.yml`, only if you changed the
+  code or need the optional Pusher features.
 
-Use ONE of these two compose files, not both. Everything below shows
-Option A (bundled); if you're on Option B, add
-`-f docker-compose.external-db.yml` to every `docker compose` command.
+Use ONE of these compose files, never two. Everything below shows the default
+bundled setup; on either of the others, add `-f <that file>` to every
+`docker compose` command.
 
 ---
 
@@ -49,12 +52,16 @@ Edit `.env` and set at minimum:
 | `NEXT_PUBLIC_APP_URL` | Yes | The public URL this instance will be reached at, e.g. `https://support.yourco.com`. No trailing slash. |
 | `DATABASE_URL` | Only for Option B | Already pre-filled to match the bundled Postgres for Option A — leave as-is. |
 
-Optional but recommended:
+Optional but recommended — and skippable here entirely: SMTP, Google OAuth,
+and Pusher can all be set later from the app itself (the setup wizard's
+Integrations step, or **Admin → Integrations**) instead of editing `.env`.
+Env vars below remain supported as a fallback for anything not configured
+that way:
 
 | Variable | Purpose |
 |---|---|
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `EMAIL_FROM` | Without these, outgoing email (ticket notifications, magic links) is only logged, never actually sent. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Enables "Continue with Google" login for agents. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Enables "Continue with Google" login for agents. Set via Integrations instead? An app restart (`docker compose restart app`) is needed before it takes effect — every other integration here applies live. |
 
 Storage defaults to local disk (`./uploads`, mounted as a persistent Docker
 volume already in `docker-compose.yml` — no action needed). If you'd rather
@@ -104,12 +111,18 @@ The `app` container only `expose`s port 3000 (not published to the host).
 Put Nginx or Caddy in front for TLS termination and proxy to `:3000`, then
 point `NEXT_PUBLIC_APP_URL` in `.env` at the final public HTTPS URL.
 
-If you change `NEXT_PUBLIC_APP_URL` or any `NEXT_PUBLIC_PUSHER_*` var after
-the first build, you must rebuild (not just restart) for it to take effect:
+If you change `NEXT_PUBLIC_APP_URL` after the first build, you must rebuild
+(not just restart) for it to take effect:
 
 ```bash
 docker compose build && docker compose up -d
 ```
+
+Pusher's `NEXT_PUBLIC_PUSHER_*` values don't have this problem anymore if
+set from Admin → Integrations — the browser fetches them at runtime, no
+rebuild ever needed (see `docs/realtime-updates.md`). The rebuild
+requirement only still applies if you set them via `.env` and build with
+`docker-compose.build.yml`.
 
 ---
 
@@ -156,10 +169,13 @@ docker compose exec \
 
 Creates a Docket user (as a plain agent, regardless of their Zammad
 role) for every Zammad Agent/Admin, matched by email. **Every created
-account shares one default password**: `debutify@123456`, unless you
-override it with `-e MIGRATION_USER_PASSWORD="..."`. This script does not
-email anyone or force a reset — **tell the team to change their password
-after first login**. Promote specific people to admin afterward:
+account shares one temporary password**, the one you pass in
+`MIGRATION_USER_PASSWORD`. It is required and has no default, because a
+built-in fallback would mean every deployment that forgot to set it ends
+up with accounts sharing a password anyone can look up. Generate one with
+`openssl rand -base64 24`. This script does not email anyone or force a
+reset, so **tell the team to change their password after first login**.
+Promote specific people to admin afterward:
 
 ```bash
 docker compose exec app pnpm make:admin someone@yourco.com

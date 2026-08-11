@@ -30,29 +30,29 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 import { formatDateTime } from "@/lib/utils";
+import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 
 interface WebhookRow {
-  id: string;
-  name: string;
-  url: string;
-  events: string[];
-  isActive: boolean;
+  createdAt: string;
   createdByName: string;
+  events: string[];
+  id: string;
+  isActive: boolean;
   lastDeliveryAt: string | null;
   lastDeliveryStatus: string | null;
-  createdAt: string;
+  name: string;
+  url: string;
 }
 
 interface DeliveryRow {
-  id: string;
-  event: string;
-  status: "queued" | "sending" | "sent" | "failed";
   attemptCount: number;
-  responseStatus: number | null;
-  lastError: string | null;
   createdAt: string;
+  event: string;
+  id: string;
+  lastError: string | null;
+  responseStatus: number | null;
+  status: "queued" | "sending" | "sent" | "failed";
 }
 
 interface Props {
@@ -278,10 +278,10 @@ export function WebhooksManager({ initialWebhooks }: Props) {
     <section className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-base-content">
             Webhooks
           </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-xs text-base-content-muted mt-0.5">
             Send a signed HTTP POST to your own server when ticket events
             happen.
           </p>
@@ -289,7 +289,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <Button
             asChild
-            className="border-border text-foreground hover:bg-accent rounded-md gap-1.5"
+            className="border-base-300 text-base-content hover:bg-base-300 rounded-md gap-1.5"
             size="sm"
             variant="outline"
           >
@@ -299,7 +299,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
             </Link>
           </Button>
           <Button
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-md gap-1.5"
+            className="bg-primary hover:bg-primary/90 text-primary-content rounded-md gap-1.5"
             onClick={openAdd}
             size="sm"
           >
@@ -309,14 +309,14 @@ export function WebhooksManager({ initialWebhooks }: Props) {
         </div>
       </div>
 
-      <div className="bg-card rounded-xl border border-border shadow-soft overflow-hidden">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft overflow-hidden">
         {initialWebhooks.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <WebhooksLogoIcon className="size-8 text-muted-foreground mb-3" />
-            <p className="text-sm font-medium text-foreground">
+            <WebhooksLogoIcon className="size-8 text-base-content-muted mb-3" />
+            <p className="text-sm font-medium text-base-content">
               No webhooks yet
             </p>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-base-content-muted mt-1">
               Add one to notify your own server of ticket events.
             </p>
           </div>
@@ -324,38 +324,44 @@ export function WebhooksManager({ initialWebhooks }: Props) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border bg-accent/50">
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <tr className="border-b border-base-300 bg-base-300/50">
+                  <th className="text-left px-4 py-3 text-xs font-medium text-base-content-muted uppercase tracking-wide">
                     Name
                   </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  <th className="text-left px-4 py-3 text-xs font-medium text-base-content-muted uppercase tracking-wide">
                     URL
                   </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide hidden lg:table-cell">
+                  <th className="text-left px-4 py-3 text-xs font-medium text-base-content-muted uppercase tracking-wide hidden lg:table-cell">
                     Events
                   </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide hidden md:table-cell">
+                  <th className="text-left px-4 py-3 text-xs font-medium text-base-content-muted uppercase tracking-wide hidden md:table-cell">
                     Last delivery
                   </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  <th className="text-left px-4 py-3 text-xs font-medium text-base-content-muted uppercase tracking-wide">
                     Active
                   </th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/50">
+              <tbody className="divide-y divide-base-300/50">
                 {initialWebhooks.map((w) => (
                   <tr
-                    className="hover:bg-accent/30 transition-colors"
+                    className="hover:bg-base-300/30 transition-colors"
                     key={w.id}
                   >
-                    <td className="px-4 py-3 font-medium text-foreground">
+                    <td className="px-4 py-3 font-medium text-base-content">
                       {w.name}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground max-w-56 truncate" title={w.url}>
+                    <td
+                      className="px-4 py-3 font-mono text-xs text-base-content-muted max-w-56 truncate"
+                      title={w.url}
+                    >
                       {w.url}
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground hidden lg:table-cell max-w-64 truncate" title={w.events.join(", ")}>
+                    <td
+                      className="px-4 py-3 text-xs text-base-content-muted hidden lg:table-cell max-w-64 truncate"
+                      title={w.events.join(", ")}
+                    >
                       {w.events.join(", ")}
                     </td>
                     <td className="px-4 py-3 text-xs hidden md:table-cell">
@@ -373,7 +379,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
                           {formatDateTime(w.lastDeliveryAt)}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">Never</span>
+                        <span className="text-base-content-muted">Never</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -385,7 +391,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
                     <td className="px-4 py-3">
                       <div className="flex gap-1.5 flex-wrap justify-end">
                         <Button
-                          className="h-8 border-border text-foreground hover:bg-accent rounded-md"
+                          className="h-8 border-base-300 text-base-content hover:bg-base-300 rounded-md"
                           onClick={() => handleTest(w)}
                           size="sm"
                           title="Send test event"
@@ -394,7 +400,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
                           <PaperPlaneTiltIcon className="size-3.5" />
                         </Button>
                         <Button
-                          className="h-8 border-border text-foreground hover:bg-accent rounded-md"
+                          className="h-8 border-base-300 text-base-content hover:bg-base-300 rounded-md"
                           onClick={() => openDeliveries(w)}
                           size="sm"
                           title="Delivery history"
@@ -403,7 +409,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
                           <ClockCounterClockwiseIcon className="size-3.5" />
                         </Button>
                         <Button
-                          className="h-8 border-border text-foreground hover:bg-accent rounded-md"
+                          className="h-8 border-base-300 text-base-content hover:bg-base-300 rounded-md"
                           onClick={() => handleRotateSecret(w)}
                           size="sm"
                           title="Rotate secret"
@@ -412,7 +418,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
                           <ArrowsClockwiseIcon className="size-3.5" />
                         </Button>
                         <Button
-                          className="h-8 border-border text-foreground hover:bg-accent rounded-md"
+                          className="h-8 border-base-300 text-base-content hover:bg-base-300 rounded-md"
                           onClick={() => openEdit(w)}
                           size="sm"
                           title="Edit"
@@ -443,25 +449,25 @@ export function WebhooksManager({ initialWebhooks }: Props) {
       <Dialog onOpenChange={setAddOpen} open={addOpen}>
         <DialogContent className="rounded-xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Add Webhook</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
+            <DialogTitle className="text-base-content">Add Webhook</DialogTitle>
+            <DialogDescription className="text-base-content-muted">
               We'll POST a signed JSON payload to this URL for every event you
               select.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-muted-foreground">
+            <Label className="text-xs font-medium text-base-content-muted">
               Name
             </Label>
             <Input
               className="rounded-md"
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Zapier"
+              placeholder="e.g. Order Sync"
               value={form.name}
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-muted-foreground">
+            <Label className="text-xs font-medium text-base-content-muted">
               URL
             </Label>
             <Input
@@ -474,13 +480,17 @@ export function WebhooksManager({ initialWebhooks }: Props) {
           <EventCheckboxes
             events={form.events}
             onToggle={(value) =>
-              toggleEvent(form.events, (v) => setForm({ ...form, events: v }), value)
+              toggleEvent(
+                form.events,
+                (v) => setForm({ ...form, events: v }),
+                value
+              )
             }
           />
           {error && <p className="text-xs text-red-600">{error}</p>}
           <DialogFooter className="gap-2">
             <Button
-              className="flex-1 border-border text-foreground rounded-md"
+              className="flex-1 border-base-300 text-base-content rounded-md"
               disabled={saving}
               onClick={() => setAddOpen(false)}
               variant="outline"
@@ -488,8 +498,13 @@ export function WebhooksManager({ initialWebhooks }: Props) {
               Cancel
             </Button>
             <Button
-              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md"
-              disabled={saving || !form.name.trim() || !form.url.trim() || form.events.length === 0}
+              className="flex-1 bg-primary hover:bg-primary/90 text-primary-content rounded-md"
+              disabled={
+                saving ||
+                !form.name.trim() ||
+                !form.url.trim() ||
+                form.events.length === 0
+              }
               onClick={handleCreate}
             >
               {saving ? "Creating…" : "Create"}
@@ -499,22 +514,25 @@ export function WebhooksManager({ initialWebhooks }: Props) {
       </Dialog>
 
       {/* Reveal secret (creation or rotation) */}
-      <Dialog onOpenChange={(open) => !open && closeReveal()} open={revealSecret !== null}>
+      <Dialog
+        onOpenChange={(open) => !open && closeReveal()}
+        open={revealSecret !== null}
+      >
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">
+            <DialogTitle className="text-base-content">
               {revealSecret?.title}
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
+            <DialogDescription className="text-base-content-muted">
               Copy this signing secret now — it won't be shown again.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex items-center gap-2 rounded-md border border-border bg-accent px-3 py-2">
-            <code className="text-xs text-foreground break-all flex-1">
+          <div className="flex items-center gap-2 rounded-md border border-base-300 bg-base-300 px-3 py-2">
+            <code className="text-xs text-base-content break-all flex-1">
               {revealSecret?.secret}
             </code>
             <button
-              className="shrink-0 text-muted-foreground hover:text-foreground"
+              className="shrink-0 text-base-content-muted hover:text-base-content"
               onClick={handleCopy}
               type="button"
             >
@@ -527,7 +545,7 @@ export function WebhooksManager({ initialWebhooks }: Props) {
           </div>
           <DialogFooter>
             <Button
-              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md"
+              className="flex-1 bg-primary hover:bg-primary/90 text-primary-content rounded-md"
               onClick={closeReveal}
             >
               Done
@@ -537,44 +555,58 @@ export function WebhooksManager({ initialWebhooks }: Props) {
       </Dialog>
 
       {/* Edit dialog */}
-      <Dialog onOpenChange={(open) => !open && setEditTarget(null)} open={editTarget !== null}>
+      <Dialog
+        onOpenChange={(open) => !open && setEditTarget(null)}
+        open={editTarget !== null}
+      >
         <DialogContent className="rounded-xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Edit Webhook</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              The signing secret never changes here — use "Rotate secret" for that.
+            <DialogTitle className="text-base-content">
+              Edit Webhook
+            </DialogTitle>
+            <DialogDescription className="text-base-content-muted">
+              The signing secret never changes here — use "Rotate secret" for
+              that.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-muted-foreground">
+            <Label className="text-xs font-medium text-base-content-muted">
               Name
             </Label>
             <Input
               className="rounded-md"
-              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+              onChange={(e) =>
+                setEditForm({ ...editForm, name: e.target.value })
+              }
               value={editForm.name}
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-muted-foreground">
+            <Label className="text-xs font-medium text-base-content-muted">
               URL
             </Label>
             <Input
               className="rounded-md font-mono text-xs"
-              onChange={(e) => setEditForm({ ...editForm, url: e.target.value })}
+              onChange={(e) =>
+                setEditForm({ ...editForm, url: e.target.value })
+              }
               value={editForm.url}
             />
           </div>
           <EventCheckboxes
             events={editForm.events}
             onToggle={(value) =>
-              toggleEvent(editForm.events, (v) => setEditForm({ ...editForm, events: v }), value)
+              toggleEvent(
+                editForm.events,
+                (v) => setEditForm({ ...editForm, events: v }),
+                value
+              )
             }
           />
           {editError && <p className="text-xs text-red-600">{editError}</p>}
           <DialogFooter className="gap-2">
             <Button
-              className="flex-1 border-border text-foreground rounded-md"
+              className="flex-1 border-base-300 text-base-content rounded-md"
               disabled={editSaving}
               onClick={() => setEditTarget(null)}
               variant="outline"
@@ -582,8 +614,13 @@ export function WebhooksManager({ initialWebhooks }: Props) {
               Cancel
             </Button>
             <Button
-              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md"
-              disabled={editSaving || !editForm.name.trim() || !editForm.url.trim() || editForm.events.length === 0}
+              className="flex-1 bg-primary hover:bg-primary/90 text-primary-content rounded-md"
+              disabled={
+                editSaving ||
+                !editForm.name.trim() ||
+                !editForm.url.trim() ||
+                editForm.events.length === 0
+              }
               onClick={handleEditSave}
             >
               {editSaving ? "Saving…" : "Save Changes"}
@@ -593,23 +630,26 @@ export function WebhooksManager({ initialWebhooks }: Props) {
       </Dialog>
 
       {/* Delete confirmation */}
-      <Dialog onOpenChange={(open) => !open && setDeleteTarget(null)} open={deleteTarget !== null}>
+      <Dialog
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        open={deleteTarget !== null}
+      >
         <DialogContent className="rounded-xl max-w-sm">
           <DialogHeader>
             <div className="mx-auto mb-2 flex size-10 items-center justify-center rounded-full bg-red-100">
               <WarningCircleIcon className="size-5 text-red-600" />
             </div>
-            <DialogTitle className="text-foreground text-center">
+            <DialogTitle className="text-base-content text-center">
               Delete &ldquo;{deleteTarget?.name}&rdquo;?
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground text-center">
-              This deletes the endpoint and its delivery history. This cannot
-              be undone.
+            <DialogDescription className="text-base-content-muted text-center">
+              This deletes the endpoint and its delivery history. This cannot be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button
-              className="flex-1 border-border text-foreground rounded-md"
+              className="flex-1 border-base-300 text-base-content rounded-md"
               disabled={deleting}
               onClick={() => setDeleteTarget(null)}
               variant="outline"
@@ -634,28 +674,30 @@ export function WebhooksManager({ initialWebhooks }: Props) {
       >
         <DialogContent className="rounded-xl max-w-lg max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-foreground">
+            <DialogTitle className="text-base-content">
               Deliveries — {deliveriesTarget?.name}
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
+            <DialogDescription className="text-base-content-muted">
               Most recent 50 attempts.
             </DialogDescription>
           </DialogHeader>
           {deliveriesLoading && (
-            <p className="text-xs text-muted-foreground">Loading…</p>
+            <p className="text-xs text-base-content-muted">Loading…</p>
           )}
           {!deliveriesLoading && deliveries?.length === 0 && (
-            <p className="text-xs text-muted-foreground">No deliveries yet.</p>
+            <p className="text-xs text-base-content-muted">
+              No deliveries yet.
+            </p>
           )}
           {deliveries && deliveries.length > 0 && (
             <div className="space-y-2">
               {deliveries.map((d) => (
                 <div
-                  className="rounded-md border border-border p-3 text-xs"
+                  className="rounded-md border border-base-300 p-3 text-xs"
                   key={d.id}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-foreground">
+                    <span className="font-medium text-base-content">
                       {d.event}
                     </span>
                     <span
@@ -664,24 +706,22 @@ export function WebhooksManager({ initialWebhooks }: Props) {
                           ? "bg-green-50 border-green-200 text-green-700"
                           : d.status === "failed"
                             ? "bg-red-50 border-red-200 text-red-600"
-                            : "bg-accent border-border text-muted-foreground"
+                            : "bg-base-300 border-base-300 text-base-content-muted"
                       }`}
                     >
                       {d.status}
                     </span>
                   </div>
-                  <p className="text-muted-foreground mt-1">
+                  <p className="text-base-content-muted mt-1">
                     {formatDateTime(d.createdAt)} · attempt {d.attemptCount}
                     {d.responseStatus ? ` · HTTP ${d.responseStatus}` : ""}
                   </p>
                   {d.lastError && (
-                    <p className="text-red-600 mt-1 break-all">
-                      {d.lastError}
-                    </p>
+                    <p className="text-red-600 mt-1 break-all">{d.lastError}</p>
                   )}
                   {d.status === "failed" && (
                     <Button
-                      className="mt-2 h-7 border-border text-foreground hover:bg-accent rounded-md"
+                      className="mt-2 h-7 border-base-300 text-base-content hover:bg-base-300 rounded-md"
                       onClick={() => handleRedeliver(d.id)}
                       size="sm"
                       variant="outline"
@@ -708,25 +748,28 @@ function EventCheckboxes({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs font-medium text-muted-foreground">
+      <Label className="text-xs font-medium text-base-content-muted">
         Events
       </Label>
-      <div className="space-y-2 rounded-md border border-border p-3 max-h-48 overflow-y-auto">
+      <div className="space-y-2 rounded-md border border-base-300 p-3 max-h-48 overflow-y-auto">
         {WEBHOOK_EVENTS.map((e) => (
+          // Explicit htmlFor/id in addition to wrapping the control, for
+          // screen readers that don't reliably compute the accessible
+          // name from a wrapping label's other children.
           <label
             className="flex items-start gap-2 cursor-pointer"
+            htmlFor={`webhook-event-${e.value}`}
             key={e.value}
           >
             <Checkbox
               checked={events.includes(e.value)}
               className="mt-0.5"
+              id={`webhook-event-${e.value}`}
               onCheckedChange={() => onToggle(e.value)}
             />
             <span>
-              <span className="block text-sm text-foreground">
-                {e.label}
-              </span>
-              <span className="block text-xs text-muted-foreground">
+              <span className="block text-sm text-base-content">{e.label}</span>
+              <span className="block text-xs text-base-content-muted">
                 {e.description}
               </span>
             </span>

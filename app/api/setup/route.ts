@@ -1,11 +1,10 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { DEFAULT_THEME } from "@/config/platform";
 import { platformSettings } from "@/db/schema/settings";
 import { AdminCreationError, createAdminUser } from "@/lib/bootstrap-admin";
 import { db } from "@/lib/db";
 import { seedDefaults } from "@/lib/seed-defaults";
-import { isSetupComplete } from "@/lib/setup";
+import { hasAdminUser } from "@/lib/setup";
 
 const VALID_THEMES = new Set([
   "default",
@@ -32,7 +31,7 @@ interface SetupBody {
 // authenticate as yet) but self-disabling: the moment an admin exists it
 // returns 403, so it can never be used to add a second admin on a live install.
 export async function POST(request: NextRequest) {
-  if (await isSetupComplete()) {
+  if (await hasAdminUser()) {
     return NextResponse.json(
       { error: "Setup has already been completed." },
       { status: 403 }
@@ -70,7 +69,7 @@ export async function POST(request: NextRequest) {
   }
 
   const theme =
-    body.theme && VALID_THEMES.has(body.theme) ? body.theme : DEFAULT_THEME;
+    body.theme && VALID_THEMES.has(body.theme) ? body.theme : "default";
   const appearanceMode =
     body.appearanceMode && VALID_APPEARANCES.has(body.appearanceMode)
       ? body.appearanceMode

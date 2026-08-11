@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { skeletonKeys } from "@/lib/utils";
 
 export default function AppearanceLoading() {
   return (
@@ -11,13 +12,13 @@ export default function AppearanceLoading() {
         </div>
       </div>
 
-      <div className="bg-card rounded-xl border border-border shadow-soft p-6 space-y-8">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft p-6 space-y-8">
         {/* Appearance mode */}
         <div className="space-y-3">
           <Skeleton className="h-4 w-24" />
           <div className="grid grid-cols-3 gap-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton className="h-16 rounded-xl" key={i} />
+            {skeletonKeys(3).map((k) => (
+              <Skeleton className="h-16 rounded-xl" key={k} />
             ))}
           </div>
         </div>
@@ -26,30 +27,30 @@ export default function AppearanceLoading() {
         <div className="space-y-3">
           <Skeleton className="h-4 w-24" />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton className="h-20 rounded-xl" key={i} />
+            {skeletonKeys(6).map((k) => (
+              <Skeleton className="h-20 rounded-xl" key={k} />
             ))}
           </div>
         </div>
 
         {/* Action bar */}
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <div className="flex justify-end gap-2 border-t border-base-300 pt-4">
           <Skeleton className="h-8 w-20 rounded-md" />
           <Skeleton className="h-8 w-28 rounded-md" />
         </div>
       </div>
 
       {/* Sign-in methods */}
-      <div className="bg-card rounded-xl border border-border shadow-soft p-6 space-y-4 mt-6">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft p-6 space-y-4 mt-6">
         <div className="space-y-1">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-3 w-72" />
         </div>
-        <div className="divide-y divide-border rounded-lg border border-border">
-          {Array.from({ length: 3 }).map((_, i) => (
+        <div className="divide-y divide-base-300 rounded-lg border border-base-300">
+          {skeletonKeys(3).map((k) => (
             <div
               className="flex items-center justify-between gap-4 p-4"
-              key={i}
+              key={k}
             >
               <div className="space-y-1.5">
                 <Skeleton className="h-4 w-28" />

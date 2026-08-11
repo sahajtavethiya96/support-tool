@@ -1,15 +1,7 @@
-// OpenAPI 3.1 specification for OUTBOUND webhooks (lib/webhooks/*, delivered
-// by lib/worker/handlers/webhook-send.ts) — rendered by the Scalar reference
-// at /admin/webhooks/docs and downloadable from GET /api/admin/webhooks/openapi.
-//
-// This uses OpenAPI 3.1's top-level `webhooks` keyword (structurally the
-// same as `paths`, but describing requests *we* send to *your* server rather
-// than requests you send to us) — the correct construct for this direction,
-// as opposed to the public API's `paths` in lib/openapi-spec.ts. Must be kept
-// in sync with docs/webhooks.md and the event catalog in lib/webhooks/events.ts.
-//
-// Hand-authored on purpose, same reasoning as lib/openapi-spec.ts: eight
-// events is well within hand-maintained territory.
+// OpenAPI 3.1 spec for OUTBOUND webhooks, rendered by Scalar at
+// /admin/webhooks/docs. Uses the top-level `webhooks` keyword — like `paths`,
+// but for requests *we* send to *your* server. Hand-authored; keep in sync with
+// docs/webhooks.md and the event catalog in lib/webhooks/events.ts.
 
 import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 
@@ -43,7 +35,11 @@ const TICKET_SCHEMA = {
     priority: { type: "string", examples: ["normal"] },
     category: { type: "string", examples: ["bug"] },
     customerName: { type: "string", examples: ["Jane Doe"] },
-    customerEmail: { type: "string", format: "email", examples: ["jane@example.com"] },
+    customerEmail: {
+      type: "string",
+      format: "email",
+      examples: ["jane@example.com"],
+    },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
@@ -98,21 +94,24 @@ const HEADER_PARAMS = [
     name: "X-Docket-Event",
     in: "header",
     required: true,
-    description: "The event name, e.g. `ticket.created` — matches the body's `event` field.",
+    description:
+      "The event name, e.g. `ticket.created` — matches the body's `event` field.",
     schema: { type: "string" },
   },
   {
     name: "X-Docket-Delivery",
     in: "header",
     required: true,
-    description: "This delivery's unique id — use it to dedupe if your endpoint is retried.",
+    description:
+      "This delivery's unique id — use it to dedupe if your endpoint is retried.",
     schema: { type: "string" },
   },
   {
     name: "X-Docket-Timestamp",
     in: "header",
     required: true,
-    description: "Unix seconds the request was signed at. Reject requests where this is more than a few minutes old.",
+    description:
+      "Unix seconds the request was signed at. Reject requests where this is more than a few minutes old.",
     schema: { type: "string" },
   },
   {
@@ -120,7 +119,7 @@ const HEADER_PARAMS = [
     in: "header",
     required: true,
     description:
-      "`sha256=<hex hmac>` — HMAC-SHA256 of `\"{timestamp}.{raw body}\"`, keyed with your endpoint's signing secret (shown once, at creation or rotation, in `/admin/webhooks`). Recompute and compare — never trust the payload without checking it.",
+      '`sha256=<hex hmac>` — HMAC-SHA256 of `"{timestamp}.{raw body}"`, keyed with your endpoint\'s signing secret (shown once, at creation or rotation, in `/admin/webhooks`). Recompute and compare — never trust the payload without checking it.',
     schema: { type: "string" },
   },
 ] as const;
@@ -148,7 +147,8 @@ function webhookOperation(opts: {
       },
       responses: {
         "200": {
-          description: "Any 2xx marks the delivery sent. Return one as soon as you've durably queued the event on your end.",
+          description:
+            "Any 2xx marks the delivery sent. Return one as soon as you've durably queued the event on your end.",
         },
       },
     },
@@ -168,7 +168,9 @@ const EXAMPLE_TICKET = {
   updatedAt: "2026-07-23T12:00:00.000Z",
 };
 
-export function buildWebhooksOpenApiSpec(baseUrl: string): Record<string, unknown> {
+export function buildWebhooksOpenApiSpec(
+  baseUrl: string
+): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
@@ -194,6 +196,9 @@ export function buildWebhooksOpenApiSpec(baseUrl: string): Record<string, unknow
         "function verify(rawBody, timestampHeader, signatureHeader, secret) {",
         "  const expected = crypto",
         '    .createHmac("sha256", secret)',
+        // A JavaScript sample rendered verbatim in the webhook docs: the ${...}
+        // must reach the reader literally, being their template literal not ours.
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: literal code sample shown to API consumers
         "    .update(`${timestampHeader}.${rawBody}`)",
         "    .digest('hex');",
         '  const provided = signatureHeader.replace("sha256=", "");',
@@ -212,7 +217,12 @@ export function buildWebhooksOpenApiSpec(baseUrl: string): Record<string, unknow
         "`customerName`/`customerEmail` are included in every ticket payload — treat your receiving endpoint with the same data-handling care as anything else that sees customer PII. Deleting an endpoint also deletes its delivery history; disable it instead if you just want to pause it.",
       ].join("\n"),
     },
-    servers: [{ url: baseUrl, description: "This Docket instance (the sender, not the destination)" }],
+    servers: [
+      {
+        url: baseUrl,
+        description: "This Docket instance (the sender, not the destination)",
+      },
+    ],
     tags: [
       {
         name: "Ticket events",
@@ -222,13 +232,20 @@ export function buildWebhooksOpenApiSpec(baseUrl: string): Record<string, unknow
     webhooks: {
       "ticket.created": webhookOperation({
         summary: "Ticket Created",
-        description: "A new ticket was submitted, via the customer portal or the public API.",
+        description:
+          "A new ticket was submitted, via the customer portal or the public API.",
         requestSchemaName: "TicketCreatedPayload",
-        example: { id: "evt_c1a2b3c4d5e6", event: "ticket.created", createdAt: "2026-07-23T12:00:00.000Z", data: { ticket: EXAMPLE_TICKET } },
+        example: {
+          id: "evt_c1a2b3c4d5e6",
+          event: "ticket.created",
+          createdAt: "2026-07-23T12:00:00.000Z",
+          data: { ticket: EXAMPLE_TICKET },
+        },
       }),
       "ticket.replied": webhookOperation({
         summary: "Ticket Replied",
-        description: "A **public** reply was posted by the customer or an agent. Internal notes never fire this — they're agent-only and never leave the building.",
+        description:
+          "A **public** reply was posted by the customer or an agent. Internal notes never fire this — they're agent-only and never leave the building.",
         requestSchemaName: "TicketRepliedPayload",
         example: {
           id: "evt_d2b3c4d5e6f7",
@@ -236,84 +253,157 @@ export function buildWebhooksOpenApiSpec(baseUrl: string): Record<string, unknow
           createdAt: "2026-07-23T12:05:00.000Z",
           data: {
             ticket: EXAMPLE_TICKET,
-            comment: { authorName: "Jane Doe", authorRole: "customer", content: "It still isn't working.", createdAt: "2026-07-23T12:05:00.000Z" },
+            comment: {
+              authorName: "Jane Doe",
+              authorRole: "customer",
+              content: "It still isn't working.",
+              createdAt: "2026-07-23T12:05:00.000Z",
+            },
           },
         },
       }),
       "ticket.closed": webhookOperation({
         summary: "Ticket Closed",
-        description: "A ticket moved into a closed status — via the dedicated close button, the API, or the sidebar status dropdown.",
+        description:
+          "A ticket moved into a closed status — via the dedicated close button, the API, or the sidebar status dropdown.",
         requestSchemaName: "TicketClosedPayload",
-        example: { id: "evt_e3c4d5e6f7g8", event: "ticket.closed", createdAt: "2026-07-23T12:10:00.000Z", data: { ticket: { ...EXAMPLE_TICKET, status: "closed" } } },
+        example: {
+          id: "evt_e3c4d5e6f7g8",
+          event: "ticket.closed",
+          createdAt: "2026-07-23T12:10:00.000Z",
+          data: { ticket: { ...EXAMPLE_TICKET, status: "closed" } },
+        },
       }),
       "ticket.reopened": webhookOperation({
         summary: "Ticket Reopened",
         description: "A closed ticket was reopened.",
         requestSchemaName: "TicketReopenedPayload",
-        example: { id: "evt_f4d5e6f7g8h9", event: "ticket.reopened", createdAt: "2026-07-23T12:15:00.000Z", data: { ticket: EXAMPLE_TICKET } },
+        example: {
+          id: "evt_f4d5e6f7g8h9",
+          event: "ticket.reopened",
+          createdAt: "2026-07-23T12:15:00.000Z",
+          data: { ticket: EXAMPLE_TICKET },
+        },
       }),
       "ticket.status_changed": webhookOperation({
         summary: "Status Changed",
-        description: "Status changed to something other than a close/reopen transition (those fire `ticket.closed`/`ticket.reopened` instead).",
+        description:
+          "Status changed to something other than a close/reopen transition (those fire `ticket.closed`/`ticket.reopened` instead).",
         requestSchemaName: "TicketStatusChangedPayload",
-        example: { id: "evt_g5e6f7g8h9i0", event: "ticket.status_changed", createdAt: "2026-07-23T12:20:00.000Z", data: { ticket: { ...EXAMPLE_TICKET, status: "in_progress" } } },
+        example: {
+          id: "evt_g5e6f7g8h9i0",
+          event: "ticket.status_changed",
+          createdAt: "2026-07-23T12:20:00.000Z",
+          data: { ticket: { ...EXAMPLE_TICKET, status: "in_progress" } },
+        },
       }),
       "ticket.category_changed": webhookOperation({
         summary: "Category Changed",
         description: "An agent changed the ticket's category.",
         requestSchemaName: "TicketCategoryChangedPayload",
-        example: { id: "evt_h6f7g8h9i0j1", event: "ticket.category_changed", createdAt: "2026-07-23T12:25:00.000Z", data: { ticket: EXAMPLE_TICKET, previousCategory: "general" } },
+        example: {
+          id: "evt_h6f7g8h9i0j1",
+          event: "ticket.category_changed",
+          createdAt: "2026-07-23T12:25:00.000Z",
+          data: { ticket: EXAMPLE_TICKET, previousCategory: "general" },
+        },
       }),
       "ticket.priority_changed": webhookOperation({
         summary: "Priority Changed",
         description: "An agent changed the ticket's priority.",
         requestSchemaName: "TicketPriorityChangedPayload",
-        example: { id: "evt_i7g8h9i0j1k2", event: "ticket.priority_changed", createdAt: "2026-07-23T12:30:00.000Z", data: { ticket: EXAMPLE_TICKET, previousPriority: "low" } },
+        example: {
+          id: "evt_i7g8h9i0j1k2",
+          event: "ticket.priority_changed",
+          createdAt: "2026-07-23T12:30:00.000Z",
+          data: { ticket: EXAMPLE_TICKET, previousPriority: "low" },
+        },
       }),
       "ticket.assigned": webhookOperation({
         summary: "Ticket Assigned",
         description: "A ticket was assigned to an agent.",
         requestSchemaName: "TicketAssignedPayload",
-        example: { id: "evt_j8h9i0j1k2l3", event: "ticket.assigned", createdAt: "2026-07-23T12:35:00.000Z", data: { ticket: EXAMPLE_TICKET, assignedAgentId: "cka1b2c3d4e5f" } },
+        example: {
+          id: "evt_j8h9i0j1k2l3",
+          event: "ticket.assigned",
+          createdAt: "2026-07-23T12:35:00.000Z",
+          data: { ticket: EXAMPLE_TICKET, assignedAgentId: "cka1b2c3d4e5f" },
+        },
       }),
       "ticket.unassigned": webhookOperation({
         summary: "Ticket Unassigned",
         description: "A ticket was unassigned.",
         requestSchemaName: "TicketUnassignedPayload",
-        example: { id: "evt_k9i0j1k2l3m4", event: "ticket.unassigned", createdAt: "2026-07-23T12:40:00.000Z", data: { ticket: EXAMPLE_TICKET, assignedAgentId: null } },
+        example: {
+          id: "evt_k9i0j1k2l3m4",
+          event: "ticket.unassigned",
+          createdAt: "2026-07-23T12:40:00.000Z",
+          data: { ticket: EXAMPLE_TICKET, assignedAgentId: null },
+        },
       }),
     },
     components: {
       schemas: {
         Ticket: TICKET_SCHEMA,
         Comment: COMMENT_SCHEMA,
-        TicketCreatedPayload: envelope("ticket.created", { ticket: { $ref: "#/components/schemas/Ticket" } }, ["ticket"]),
+        TicketCreatedPayload: envelope(
+          "ticket.created",
+          { ticket: { $ref: "#/components/schemas/Ticket" } },
+          ["ticket"]
+        ),
         TicketRepliedPayload: envelope(
           "ticket.replied",
-          { ticket: { $ref: "#/components/schemas/Ticket" }, comment: { $ref: "#/components/schemas/Comment" } },
+          {
+            ticket: { $ref: "#/components/schemas/Ticket" },
+            comment: { $ref: "#/components/schemas/Comment" },
+          },
           ["ticket", "comment"]
         ),
-        TicketClosedPayload: envelope("ticket.closed", { ticket: { $ref: "#/components/schemas/Ticket" } }, ["ticket"]),
-        TicketReopenedPayload: envelope("ticket.reopened", { ticket: { $ref: "#/components/schemas/Ticket" } }, ["ticket"]),
-        TicketStatusChangedPayload: envelope("ticket.status_changed", { ticket: { $ref: "#/components/schemas/Ticket" } }, ["ticket"]),
+        TicketClosedPayload: envelope(
+          "ticket.closed",
+          { ticket: { $ref: "#/components/schemas/Ticket" } },
+          ["ticket"]
+        ),
+        TicketReopenedPayload: envelope(
+          "ticket.reopened",
+          { ticket: { $ref: "#/components/schemas/Ticket" } },
+          ["ticket"]
+        ),
+        TicketStatusChangedPayload: envelope(
+          "ticket.status_changed",
+          { ticket: { $ref: "#/components/schemas/Ticket" } },
+          ["ticket"]
+        ),
         TicketCategoryChangedPayload: envelope(
           "ticket.category_changed",
-          { ticket: { $ref: "#/components/schemas/Ticket" }, previousCategory: { type: "string", examples: ["general"] } },
+          {
+            ticket: { $ref: "#/components/schemas/Ticket" },
+            previousCategory: { type: "string", examples: ["general"] },
+          },
           ["ticket", "previousCategory"]
         ),
         TicketPriorityChangedPayload: envelope(
           "ticket.priority_changed",
-          { ticket: { $ref: "#/components/schemas/Ticket" }, previousPriority: { type: "string", examples: ["low"] } },
+          {
+            ticket: { $ref: "#/components/schemas/Ticket" },
+            previousPriority: { type: "string", examples: ["low"] },
+          },
           ["ticket", "previousPriority"]
         ),
         TicketAssignedPayload: envelope(
           "ticket.assigned",
-          { ticket: { $ref: "#/components/schemas/Ticket" }, assignedAgentId: { type: "string", examples: ["cka1b2c3d4e5f"] } },
+          {
+            ticket: { $ref: "#/components/schemas/Ticket" },
+            assignedAgentId: { type: "string", examples: ["cka1b2c3d4e5f"] },
+          },
           ["ticket", "assignedAgentId"]
         ),
         TicketUnassignedPayload: envelope(
           "ticket.unassigned",
-          { ticket: { $ref: "#/components/schemas/Ticket" }, assignedAgentId: { type: "null" } },
+          {
+            ticket: { $ref: "#/components/schemas/Ticket" },
+            assignedAgentId: { type: "null" },
+          },
           ["ticket", "assignedAgentId"]
         ),
       },

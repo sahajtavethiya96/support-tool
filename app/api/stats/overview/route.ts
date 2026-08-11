@@ -1,16 +1,20 @@
-import { sql, count, inArray } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { count, inArray, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { db } from "@/lib/db";
+import { NextResponse } from "next/server";
 import { tickets } from "@/db/schema";
+import { db } from "@/lib/db";
 import { getTicketStatuses } from "@/lib/ticket-config";
 
 // GET — agent/admin can read (middleware already enforced access)
 export async function GET(_request: NextRequest) {
   const statuses = await getTicketStatuses();
-  const closedSlugs = new Set(statuses.filter((s) => s.isClosedState).map((s) => s.slug));
+  const closedSlugs = new Set(
+    statuses.filter((s) => s.isClosedState).map((s) => s.slug)
+  );
   const defaultSlug = statuses.find((s) => s.isDefault)?.slug;
-  const nonClosedSlugs = statuses.filter((s) => !s.isClosedState).map((s) => s.slug);
+  const nonClosedSlugs = statuses
+    .filter((s) => !s.isClosedState)
+    .map((s) => s.slug);
 
   const statusCounts = await db
     .select({ status: tickets.status, c: count() })
@@ -24,15 +28,21 @@ export async function GET(_request: NextRequest) {
   for (const row of statusCounts) {
     const c = Number(row.c);
     total += c;
-    if (closedSlugs.has(row.status)) closed += c;
-    else if (row.status === defaultSlug) open += c;
-    else inProgress += c;
+    if (closedSlugs.has(row.status)) {
+      closed += c;
+    } else if (row.status === defaultSlug) {
+      open += c;
+    } else {
+      inProgress += c;
+    }
   }
 
   const [waitRow] = nonClosedSlugs.length
     ? await db
         .select({
-          avgWaitSeconds: sql<number | null>`EXTRACT(EPOCH FROM AVG(NOW() - ${tickets.createdAt}))`,
+          avgWaitSeconds: sql<
+            number | null
+          >`EXTRACT(EPOCH FROM AVG(NOW() - ${tickets.createdAt}))`,
         })
         .from(tickets)
         .where(inArray(tickets.status, nonClosedSlugs))
@@ -43,6 +53,9 @@ export async function GET(_request: NextRequest) {
     open,
     inProgress,
     closed,
-    avgWaitMs: waitRow.avgWaitSeconds != null ? Number(waitRow.avgWaitSeconds) * 1000 : null,
+    avgWaitMs:
+      waitRow.avgWaitSeconds == null
+        ? null
+        : Number(waitRow.avgWaitSeconds) * 1000,
   });
 }

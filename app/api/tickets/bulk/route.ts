@@ -219,14 +219,18 @@ export async function PATCH(request: NextRequest) {
     const existingLinks = await db
       .select({ ticketId: ticketTags.ticketId })
       .from(ticketTags)
-      .where(and(inArray(ticketTags.ticketId, ids), eq(ticketTags.tagId, tagId)));
+      .where(
+        and(inArray(ticketTags.ticketId, ids), eq(ticketTags.tagId, tagId))
+      );
     const alreadyTagged = new Set(existingLinks.map((r) => r.ticketId));
     const newTicketIds = ids.filter((id) => !alreadyTagged.has(id));
 
     if (newTicketIds.length > 0) {
-      await db.insert(ticketTags).values(
-        newTicketIds.map((ticketId) => ({ id: createId(), ticketId, tagId }))
-      );
+      await db
+        .insert(ticketTags)
+        .values(
+          newTicketIds.map((ticketId) => ({ id: createId(), ticketId, tagId }))
+        );
 
       await db.insert(ticketActivity).values(
         newTicketIds.map((ticketId) => ({

@@ -1,11 +1,11 @@
 import { createId } from "@paralleldrive/cuid2";
 import { asc, eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { db } from "@/lib/db";
+import { NextResponse } from "next/server";
 import { ticketCategories } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
+import { db } from "@/lib/db";
 
 function slugify(label: string): string {
   return label
@@ -27,20 +27,34 @@ export async function GET(_request: NextRequest) {
 // POST — admin only
 export async function POST(request: NextRequest) {
   let admin;
-  try { admin = requireAdminFromRequest(request); } catch (e) { return e as Response; }
+  try {
+    admin = requireAdminFromRequest(request);
+  } catch (e) {
+    return e as Response;
+  }
 
   let body: { label?: string; color?: string } = {};
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: 400 }
+    );
   }
 
   const label = body.label?.trim();
-  if (!label) return NextResponse.json({ error: "Label is required." }, { status: 400 });
+  if (!label) {
+    return NextResponse.json({ error: "Label is required." }, { status: 400 });
+  }
 
   const slug = slugify(label);
-  if (!slug) return NextResponse.json({ error: "Could not generate a valid slug." }, { status: 400 });
+  if (!slug) {
+    return NextResponse.json(
+      { error: "Could not generate a valid slug." },
+      { status: 400 }
+    );
+  }
 
   const color = body.color ?? "slate";
 
@@ -51,14 +65,20 @@ export async function POST(request: NextRequest) {
     .where(eq(ticketCategories.slug, slug))
     .limit(1);
   if (existing) {
-    return NextResponse.json({ error: "A category with this slug already exists." }, { status: 400 });
+    return NextResponse.json(
+      { error: "A category with this slug already exists." },
+      { status: 400 }
+    );
   }
 
   const now = new Date();
 
   // Get next sortOrder
-  const all = await db.select({ sortOrder: ticketCategories.sortOrder }).from(ticketCategories);
-  const nextSort = all.length > 0 ? Math.max(...all.map((r) => r.sortOrder)) + 1 : 0;
+  const all = await db
+    .select({ sortOrder: ticketCategories.sortOrder })
+    .from(ticketCategories);
+  const nextSort =
+    all.length > 0 ? Math.max(...all.map((r) => r.sortOrder)) + 1 : 0;
 
   const [inserted] = await db
     .insert(ticketCategories)

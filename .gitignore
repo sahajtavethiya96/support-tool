@@ -32,7 +32,7 @@ pnpm-debug.log*
 # env files (ignore all real env files; the *.example templates ARE committed)
 .env*
 !.env.example
-
+!.env.docker.example
 # embedded postgres (dev)
 /.pgdata
 /.krova-postgres

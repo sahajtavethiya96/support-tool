@@ -8,13 +8,13 @@ import { db } from "@/lib/db";
 import { getTicketCategories, getTicketPriorities } from "@/lib/ticket-config";
 
 interface PolicyPatchBody {
-  name?: string;
-  priority?: string | null;
   category?: string | null;
   firstResponseMinutes?: number;
-  nextResponseMinutes?: number;
-  resolutionMinutes?: number;
   isDefault?: boolean;
+  name?: string;
+  nextResponseMinutes?: number;
+  priority?: string | null;
+  resolutionMinutes?: number;
   sortOrder?: number;
 }
 
@@ -52,9 +52,13 @@ export async function PATCH(
   }
 
   const nextPriority =
-    body.priority !== undefined ? body.priority?.trim() || null : existing.priority;
+    body.priority === undefined
+      ? existing.priority
+      : body.priority?.trim() || null;
   const nextCategory =
-    body.category !== undefined ? body.category?.trim() || null : existing.category;
+    body.category === undefined
+      ? existing.category
+      : body.category?.trim() || null;
 
   if (nextPriority) {
     const priorities = await getTicketPriorities();
@@ -102,7 +106,10 @@ export async function PATCH(
   );
   if (scopeTaken) {
     return NextResponse.json(
-      { error: "A policy with this exact priority/category scope already exists." },
+      {
+        error:
+          "A policy with this exact priority/category scope already exists.",
+      },
       { status: 400 }
     );
   }

@@ -1,12 +1,18 @@
-import { sql, count, gte } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { count, gte, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { db } from "@/lib/db";
+import { NextResponse } from "next/server";
 import { tickets } from "@/db/schema";
+import { db } from "@/lib/db";
 
 // GET — agent/admin can read (middleware already enforced access)
 export async function GET(request: NextRequest) {
-  const days = Math.min(30, Math.max(7, parseInt(new URL(request.url).searchParams.get("days") ?? "7", 10)));
+  const days = Math.min(
+    30,
+    Math.max(
+      7,
+      Number.parseInt(new URL(request.url).searchParams.get("days") ?? "7", 10)
+    )
+  );
 
   const since = new Date();
   since.setDate(since.getDate() - days + 1);

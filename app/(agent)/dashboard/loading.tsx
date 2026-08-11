@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { skeletonKeys } from "@/lib/utils";
 
 export default function DashboardLoading() {
   return (
@@ -11,8 +12,11 @@ export default function DashboardLoading() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-card rounded-xl border border-border shadow-soft p-5 space-y-3">
+        {skeletonKeys(4).map((k) => (
+          <div
+            className="bg-base-100 rounded-xl border border-base-300 shadow-soft p-5 space-y-3"
+            key={k}
+          >
             <Skeleton className="h-9 w-9 rounded-lg" />
             <Skeleton className="h-8 w-16" />
             <Skeleton className="h-3 w-24" />
@@ -22,7 +26,7 @@ export default function DashboardLoading() {
       </div>
 
       {/* Volume chart */}
-      <div className="bg-card rounded-xl border border-border shadow-soft p-6 space-y-4">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <Skeleton className="h-5 w-28" />
@@ -34,30 +38,30 @@ export default function DashboardLoading() {
           </div>
         </div>
         <div className="flex items-end gap-1 h-32">
-          {Array.from({ length: 7 }).map((_, i) => (
+          {skeletonKeys(7).map((k, i) => (
             <Skeleton
-              key={i}
               className="flex-1 rounded-t-sm"
+              key={k}
               style={{ height: `${30 + Math.round(Math.sin(i) * 20 + 30)}%` }}
             />
           ))}
         </div>
         <div className="flex gap-1">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="flex-1 h-3" />
+          {skeletonKeys(7).map((k) => (
+            <Skeleton className="flex-1 h-3" key={k} />
           ))}
         </div>
       </div>
 
       {/* Recent tickets table */}
-      <div className="bg-card rounded-xl border border-border shadow-soft">
-        <div className="px-6 py-4 border-b border-border space-y-1">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft">
+        <div className="px-6 py-4 border-b border-base-300 space-y-1">
           <Skeleton className="h-5 w-44" />
           <Skeleton className="h-3 w-56" />
         </div>
-        <div className="divide-y divide-border">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="px-6 py-3 flex items-center gap-6">
+        <div className="divide-y divide-base-300">
+          {skeletonKeys(6).map((k) => (
+            <div className="px-6 py-3 flex items-center gap-6" key={k}>
               <Skeleton className="h-4 w-10 shrink-0" />
               <Skeleton className="h-4 flex-1 max-w-xs" />
               <Skeleton className="h-5 w-20 rounded-md shrink-0" />
@@ -69,14 +73,14 @@ export default function DashboardLoading() {
       </div>
 
       {/* My tickets table */}
-      <div className="bg-card rounded-xl border border-border shadow-soft">
-        <div className="px-6 py-4 border-b border-border space-y-1">
+      <div className="bg-base-100 rounded-xl border border-base-300 shadow-soft">
+        <div className="px-6 py-4 border-b border-base-300 space-y-1">
           <Skeleton className="h-5 w-24" />
           <Skeleton className="h-3 w-64" />
         </div>
-        <div className="divide-y divide-border">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="px-6 py-3 flex items-center gap-6">
+        <div className="divide-y divide-base-300">
+          {skeletonKeys(4).map((k) => (
+            <div className="px-6 py-3 flex items-center gap-6" key={k}>
               <Skeleton className="h-4 w-10 shrink-0" />
               <Skeleton className="h-4 flex-1 max-w-xs" />
               <Skeleton className="h-5 w-20 rounded-md shrink-0" />

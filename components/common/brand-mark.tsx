@@ -1,24 +1,21 @@
 import type { ReactNode } from "react";
 
 interface BrandMarkProps {
-  /** Classes for the <img> when a logo is configured. */
-  imgClassName?: string;
-  logoUrl: string | null;
-  name: string;
   /** Icon/initials badge shown when no logo is configured — layout (size,
    * color, rounding) is the caller's own markup, this component just decides
    * whether to render it. */
   fallbackIcon?: ReactNode;
+  /** Classes for the <img> when a logo is configured. */
+  imgClassName?: string;
+  logoUrl: string | null;
+  name: string;
   /** Classes for the name text, only rendered alongside `fallbackIcon`. */
   textClassName?: string;
 }
 
-/**
- * A logo image when one's configured, replacing the icon-badge + name text
- * entirely (mirrors lib/email/components/layout.tsx's EmailLayout, which
- * makes the same swap for emails) — an uploaded logo usually already
- * contains a wordmark, so showing the text name alongside it would double up.
- */
+/** A configured logo replaces the icon-badge and name text entirely, since an
+ * uploaded logo usually contains its own wordmark. EmailLayout makes the same
+ * swap for emails. */
 export function BrandMark({
   name,
   logoUrl,
@@ -27,6 +24,10 @@ export function BrandMark({
   imgClassName,
 }: BrandMarkProps) {
   if (logoUrl) {
+    // next/image is wrong here: logoUrl is admin-uploaded and served from our own
+    // route or a user-set CDN, so it would need per-deployment remotePatterns,
+    // and it demands intrinsic dimensions no arbitrary uploaded logo can supply.
+    // biome-ignore lint/performance/noImgElement: admin-uploaded logo of unknown intrinsic size, served via our own route
     return <img alt={name} className={imgClassName} src={logoUrl} />;
   }
   return (

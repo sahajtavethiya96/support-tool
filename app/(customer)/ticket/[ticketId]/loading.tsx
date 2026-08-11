@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { skeletonKeys } from "@/lib/utils";
 
 export default function CustomerTicketLoading() {
   return (
@@ -22,8 +23,8 @@ export default function CustomerTicketLoading() {
         <aside className="lg:w-72 shrink-0 space-y-2">
           <Skeleton className="h-3 w-28" />
           <div className="bg-white rounded-xl border border-sand shadow-soft overflow-hidden divide-y divide-sand">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div className="px-4 py-3 space-y-2" key={i}>
+            {skeletonKeys(3).map((k) => (
+              <div className="px-4 py-3 space-y-2" key={k}>
                 <div className="flex items-center justify-between">
                   <Skeleton className="h-3 w-10" />
                   <Skeleton className="h-4 w-14 rounded-md" />
@@ -60,10 +61,10 @@ export default function CustomerTicketLoading() {
           </div>
 
           {/* Comments */}
-          {Array.from({ length: 2 }).map((_, i) => (
+          {skeletonKeys(2).map((k) => (
             <div
               className="bg-white rounded-xl border border-sand shadow-soft p-5 space-y-3"
-              key={i}
+              key={k}
             >
               <div className="flex items-center gap-2 mb-1">
                 <Skeleton className="size-7 rounded-full" />
@@ -79,8 +80,8 @@ export default function CustomerTicketLoading() {
             <Skeleton className="h-4 w-24" />
             <div className="rounded-md border border-sand overflow-hidden">
               <div className="flex gap-1 border-b border-sand px-2 py-1.5">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton className="size-6 rounded" key={i} />
+                {skeletonKeys(6).map((k) => (
+                  <Skeleton className="size-6 rounded" key={k} />
                 ))}
               </div>
               <Skeleton className="h-24 w-full rounded-none" />

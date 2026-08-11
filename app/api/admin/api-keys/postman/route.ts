@@ -3,12 +3,9 @@ import { NextResponse } from "next/server";
 import { requireAdminFromRequest } from "@/lib/authz";
 import { env } from "@/lib/env";
 
-// GET /api/admin/api-keys/postman — downloads a ready-to-import Postman
-// collection for the public API (app/api/v1/*), pre-filled with this
-// instance's own base_url. No secrets in the file — the api_key variable
-// is a placeholder the admin fills in with a real key from /admin/api-keys.
-// Hand-authored (not generated from lib/openapi-spec.ts) — keep it in sync
-// with that spec and docs/api.md when the API changes.
+// GET /api/admin/api-keys/postman — a ready-to-import Postman collection for the
+// public API, pre-filled with this instance's base_url; api_key is a placeholder,
+// no secrets. Hand-authored, so keep it in sync with the spec and docs/api.md.
 export async function GET(request: NextRequest) {
   try {
     requireAdminFromRequest(request);
@@ -61,7 +58,7 @@ export async function GET(request: NextRequest) {
           method: "POST",
           header: [{ key: "Content-Type", value: "application/json" }],
           description:
-            "`customFields` keys are whatever YOUR admin configured at /admin/custom-fields — there's no fixed set. Run \"Get Config\" first to see the real keys/types for this instance, then replace the `\"//\"` placeholder below with real `\"<key>\": <value>` entries (e.g. `\"app\": \"Mobile App\"`). Required fields are only enforced once you include `customFields` at all — see docs/api.md.",
+            '`customFields` keys are whatever YOUR admin configured at /admin/custom-fields — there\'s no fixed set. Run "Get Config" first to see the real keys/types for this instance, then replace the `"//"` placeholder below with real `"<key>": <value>` entries (e.g. `"app": "Mobile App"`). Required fields are only enforced once you include `customFields` at all — see docs/api.md.',
           body: {
             mode: "raw",
             raw: JSON.stringify(
@@ -72,7 +69,7 @@ export async function GET(request: NextRequest) {
                 description: "I get an error when I try to sign in.",
                 category: "bug",
                 customFields: {
-                  "//": "Run \"Get Config\" to see this instance's real custom field keys, then replace this line — e.g. \"app\": \"Mobile App\"",
+                  "//": 'Run "Get Config" to see this instance\'s real custom field keys, then replace this line — e.g. "app": "Mobile App"',
                 },
               },
               null,

@@ -1,10 +1,10 @@
 import { count, eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { db } from "@/lib/db";
+import { NextResponse } from "next/server";
 import { ticketCategories, tickets } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { requireAdminFromRequest } from "@/lib/authz";
+import { db } from "@/lib/db";
 
 // PATCH — admin only
 export async function PATCH(
@@ -12,7 +12,11 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   let admin;
-  try { admin = requireAdminFromRequest(request); } catch (e) { return e as Response; }
+  try {
+    admin = requireAdminFromRequest(request);
+  } catch (e) {
+    return e as Response;
+  }
 
   const { id } = await params;
 
@@ -20,7 +24,10 @@ export async function PATCH(
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: 400 }
+    );
   }
 
   const [existing] = await db
@@ -28,15 +35,25 @@ export async function PATCH(
     .from(ticketCategories)
     .where(eq(ticketCategories.id, id))
     .limit(1);
-  if (!existing) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  if (!existing) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
 
   const now = new Date();
-  const updateData: Partial<typeof ticketCategories.$inferInsert> & { updatedAt: Date } = {
+  const updateData: Partial<typeof ticketCategories.$inferInsert> & {
+    updatedAt: Date;
+  } = {
     updatedAt: now,
   };
-  if (body.label !== undefined) updateData.label = body.label.trim();
-  if (body.color !== undefined) updateData.color = body.color;
-  if (body.sortOrder !== undefined) updateData.sortOrder = body.sortOrder;
+  if (body.label !== undefined) {
+    updateData.label = body.label.trim();
+  }
+  if (body.color !== undefined) {
+    updateData.color = body.color;
+  }
+  if (body.sortOrder !== undefined) {
+    updateData.sortOrder = body.sortOrder;
+  }
 
   const [updated] = await db
     .update(ticketCategories)
@@ -63,7 +80,11 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   let admin;
-  try { admin = requireAdminFromRequest(request); } catch (e) { return e as Response; }
+  try {
+    admin = requireAdminFromRequest(request);
+  } catch (e) {
+    return e as Response;
+  }
 
   const { id } = await params;
 
@@ -72,7 +93,9 @@ export async function DELETE(
     .from(ticketCategories)
     .where(eq(ticketCategories.id, id))
     .limit(1);
-  if (!existing) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  if (!existing) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
 
   // Check ticket usage
   const [{ total: ticketCount }] = await db

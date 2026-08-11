@@ -9,6 +9,7 @@ import {
   type RichTextEditorHandle,
 } from "@/components/common/rich-text-editor";
 import { Button } from "@/components/ui/button";
+import { fileKey } from "@/lib/file-keys";
 import { isRichTextEmpty } from "@/lib/rich-text";
 
 const ALLOWED_TYPES = new Set([
@@ -91,7 +92,9 @@ export function ReplyForm({ ticketId, token, totalAttachments }: Props) {
       const body = new FormData();
       body.append("content", content);
       body.append("token", token);
-      files.forEach((f) => body.append("attachments", f));
+      for (const f of files) {
+        body.append("attachments", f);
+      }
 
       const res = await fetch(`/api/tickets/${ticketId}/comments`, {
         method: "POST",
@@ -143,7 +146,7 @@ export function ReplyForm({ ticketId, token, totalAttachments }: Props) {
           {files.map((f, i) => (
             <li
               className="flex items-center gap-2 rounded-md bg-cream border border-sand px-3 py-2 text-xs"
-              key={i}
+              key={fileKey(f)}
             >
               <PaperclipIcon className="size-3.5 text-stone shrink-0" />
               <span className="text-bark truncate flex-1">{f.name}</span>

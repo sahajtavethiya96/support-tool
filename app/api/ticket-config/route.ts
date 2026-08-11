@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { getTicketStatuses, getTicketCategories, getDefaultStatus } from "@/lib/ticket-config";
+import {
+  getDefaultStatus,
+  getTicketCategories,
+  getTicketStatuses,
+} from "@/lib/ticket-config";
 
 // GET — no auth required (used by customer ticket creation form)
 export async function GET() {
